@@ -1,10 +1,9 @@
-
 <!DOCTYPE html>
 <html lang="uz">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TelecomVerse Pro · 8.6 — O'zbekiston Tarmoqlari & Multi-Antenna 3D Simulyator</title>
+  <title>TelecomVerse Pro · 8.7 — O'zbekiston Tarmoqlari & Multi-Antenna 3D Simulyator</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -119,7 +118,7 @@
       </div>
       <div class="leading-tight min-w-0">
         <div class="text-sm font-extrabold tracking-tight text-white truncate">
-          TelecomVerse <span class="text-cyan-400">Pro 8.6</span> <span class="text-[10px] text-emerald-300 font-semibold ml-1">UZ Networks</span>
+          TelecomVerse <span class="text-cyan-400">Pro 8.7</span> <span class="text-[10px] text-emerald-300 font-semibold ml-1">UZ Networks</span>
         </div>
         <div class="flex items-center gap-1.5 text-[11px] text-slate-400">
           <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 pulse-dot"></span>
@@ -494,7 +493,7 @@
             <span>help | operators | ping | tracert | bands | show interface | clear</span>
           </div>
           <div id="cli-out" class="flex-1 p-4 overflow-y-auto mono text-xs text-emerald-300 space-y-1">
-            <div class="text-slate-400">TelecomVerse UZ CLI v8.6. Buyruqlar uchun 'help' yozing.</div>
+            <div class="text-slate-400">TelecomVerse UZ CLI v8.7. Buyruqlar uchun 'help' yozing.</div>
           </div>
           <form onsubmit="runCLI(event)" class="flex border-t border-slate-800 bg-slate-950">
             <span class="px-3 py-2.5 mono text-xs text-cyan-400">&gt;</span>
@@ -752,31 +751,50 @@
         antennaGroup3D.add(g);
       }
       scene.add(antennaGroup3D);
+      if (uzTowersGroup3D) spawnUzOperatorTowers();
     }
 
     function spawnUzOperatorTowers() {
       if (!scene) return;
       if (uzTowersGroup3D) scene.remove(uzTowersGroup3D);
       uzTowersGroup3D = new THREE.Group();
-      state.towers.slice(1).forEach(t => {
+      const extraRelays = [
+        { x: -16, z: 54, color: '#38bdf8' },
+        { x: 54,  z: 6,  color: '#34d399' },
+        { x: -58, z: -42, color: '#a855f7' },
+        { x: 56,  z: -44, color: '#facc15' }
+      ];
+      const allNodes = [...state.towers.slice(1), ...extraRelays];
+      allNodes.forEach((t, idx) => {
         const g = new THREE.Group();
-        const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.55, 22, 8), new THREE.MeshStandardMaterial({ color: '#94a3b8', metalness: 0.7 }));
-        mast.position.y = 11;
-        const top = new THREE.Mesh(new THREE.SphereGeometry(0.9, 12, 12), new THREE.MeshBasicMaterial({ color: t.color }));
-        top.position.y = 22.8;
-        g.add(mast, top);
-        for (let s = 0; s < 3; s++) {
-          const rad = s * 2.09;
-          const p = new THREE.Mesh(new THREE.BoxGeometry(0.55, 2.2, 0.25), new THREE.MeshBasicMaterial({ color: t.color }));
-          p.position.set(Math.sin(rad) * 1.1, 20.5, Math.cos(rad) * 1.1);
-          p.rotation.y = rad;
-          g.add(p);
+        const h = 21 + (idx % 3) * 4;
+        const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.62, h, 8), new THREE.MeshStandardMaterial({ color: '#cbd5e1', metalness: 0.78, roughness: 0.25 }));
+        mast.position.y = h / 2;
+        const collar = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 0.4, 12), new THREE.MeshStandardMaterial({ color: '#475569', metalness: 0.6 }));
+        collar.position.y = h - 1.5;
+        const top = new THREE.Mesh(new THREE.SphereGeometry(0.85, 12, 12), new THREE.MeshBasicMaterial({ color: t.color || '#22d3ee' }));
+        top.position.y = h + 1.2;
+        g.add(mast, collar, top);
+        const panelsPerTower = Math.max(3, state.sectorCount);
+        for (let s = 0; s < panelsPerTower; s++) {
+          const rad = (s * (360 / panelsPerTower)) * Math.PI / 180;
+          const p = new THREE.Mesh(new THREE.BoxGeometry(0.65, 2.5, 0.28), new THREE.MeshStandardMaterial({ color: '#e2e8f0' }));
+          const led = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.1, 0.34), new THREE.MeshBasicMaterial({ color: t.color || '#22d3ee' }));
+          const antHolder = new THREE.Group();
+          antHolder.add(p, led);
+          antHolder.position.set(Math.sin(rad) * 1.65, h - 2.2 - (s % 2) * 1.6, Math.cos(rad) * 1.65);
+          antHolder.rotation.y = rad;
+          g.add(antHolder);
         }
+        const dish = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.2, 0.45, 14), new THREE.MeshStandardMaterial({ color: '#f8fafc', metalness: 0.4 }));
+        dish.rotation.x = Math.PI / 2;
+        dish.position.set(1.2, h - 5.2, 0.4);
+        g.add(dish);
         g.position.set(t.x, 0, t.z);
         uzTowersGroup3D.add(g);
       });
       scene.add(uzTowersGroup3D);
-      toast("O'zbekiston operatorlarining 3D minoralari joylashtirildi!", 'emerald');
+      toast("Barcha minoralarga antennalar o'rnatildi va qo'shimcha relay minoralar qo'shildi!", 'emerald');
     }
 
     function addAntennaArray3D() {
@@ -824,15 +842,27 @@
 
       buildingsGroup = new THREE.Group();
       const bSpecs = [
-        { x: -24, z: -22, w: 16, h: 30, d: 14, base: '#0f1f38', glow: '#38bdf8' },
-        { x: -28, z: 38,  w: 22, h: 16, d: 12, base: '#162038', glow: '#fbbf24' },
-        { x: 42,  z: -24, w: 18, h: 14, d: 16, base: '#0f2930', glow: '#34d399' },
-        { x: 42,  z: 40,  w: 16, h: 12, d: 14, base: '#1c1936', glow: '#818cf8' }
+        { x: -24, z: -22, w: 16, h: 32, d: 14, base: '#0f1f38', glow: '#38bdf8' },
+        { x: -28, z: 38,  w: 20, h: 17, d: 12, base: '#162038', glow: '#fbbf24' },
+        { x: 42,  z: -24, w: 18, h: 16, d: 15, base: '#0f2930', glow: '#34d399' },
+        { x: 42,  z: 40,  w: 16, h: 14, d: 14, base: '#1c1936', glow: '#818cf8' },
+        { x: -58, z: -12, w: 14, h: 22, d: 16, base: '#122038', glow: '#22d3ee' },
+        { x: -56, z: 34,  w: 15, h: 13, d: 14, base: '#182236', glow: '#f59e0b' },
+        { x: 4,   z: -46, w: 22, h: 26, d: 12, base: '#0e1d34', glow: '#38bdf8' },
+        { x: -26, z: -50, w: 16, h: 19, d: 13, base: '#17233a', glow: '#a855f7' },
+        { x: 38,  z: -50, w: 18, h: 21, d: 13, base: '#102533', glow: '#10b981' },
+        { x: 64,  z: -8,  w: 13, h: 24, d: 15, base: '#131f37', glow: '#0ea5e9' },
+        { x: 64,  z: 36,  w: 14, h: 15, d: 14, base: '#1c1a34', glow: '#fb7185' },
+        { x: -6,  z: 48,  w: 18, h: 12, d: 11, base: '#152238', glow: '#34d399' },
+        { x: -78, z: 6,   w: 12, h: 18, d: 14, base: '#101c30', glow: '#38bdf8' },
+        { x: 80,  z: 14,  w: 12, h: 20, d: 14, base: '#122036', glow: '#facc15' }
       ];
       bSpecs.forEach(b => {
         const tex = makeWindowTexture(Math.max(4, Math.round(b.h / 2.2)), 6, b.base, b.glow);
         const mesh = new THREE.Mesh(new THREE.BoxGeometry(b.w, b.h, b.d), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.35, metalness: 0.55 }));
         mesh.position.set(b.x, b.h / 2, b.z); buildingsGroup.add(mesh);
+        const trim = new THREE.Mesh(new THREE.BoxGeometry(b.w + 0.35, 0.35, b.d + 0.35), new THREE.MeshBasicMaterial({ color: b.glow }));
+        trim.position.set(b.x, b.h + 0.18, b.z); buildingsGroup.add(trim);
       });
       scene.add(buildingsGroup);
 
@@ -853,12 +883,52 @@
         scene.add(ring); waveRings.push(ring);
       }
 
-      for (let i = 0; i < 3; i++) {
-        const car = new THREE.Mesh(new THREE.BoxGeometry(2.8, 1.1, 1.5), new THREE.MeshStandardMaterial({ color: ['#38bdf8', '#fbbf24', '#34d399'][i] }));
-        car.position.set(-60 + i * 45, 0.7, 18.5); car.userData = { speed: 0.28 + i * 0.08 };
-        scene.add(car); cars.push(car);
-        const rayLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 25.5, 0), car.position.clone()]), new THREE.LineBasicMaterial({ color: '#22d3ee', transparent: true, opacity: 0.55 }));
-        scene.add(rayLine); rayLines.push({ line: rayLine, target: car });
+      const carColors = ['#38bdf8', '#fbbf24', '#34d399', '#fb7185', '#a855f7', '#f97316', '#e2e8f0', '#22d3ee'];
+      const carConfigs = [
+        { axis: 'x', pos: -72, lane: 18.2, dir: 1, speed: 0.34 },
+        { axis: 'x', pos: -10, lane: 18.2, dir: 1, speed: 0.28 },
+        { axis: 'x', pos: 64,  lane: 13.8, dir: -1, speed: 0.31 },
+        { axis: 'x', pos: 4,   lane: 13.8, dir: -1, speed: 0.26 },
+        { axis: 'z', pos: -68, lane: 18.2, dir: 1, speed: 0.30 },
+        { axis: 'z', pos: 12,  lane: 18.2, dir: 1, speed: 0.25 },
+        { axis: 'z', pos: 68,  lane: 13.8, dir: -1, speed: 0.33 },
+        { axis: 'z', pos: -14, lane: 13.8, dir: -1, speed: 0.29 }
+      ];
+      carConfigs.forEach((cfg, i) => {
+        const carGroup = new THREE.Group();
+        const body = new THREE.Mesh(new THREE.BoxGeometry(cfg.axis === 'x' ? 3.1 : 1.7, 1.0, cfg.axis === 'x' ? 1.7 : 3.1), new THREE.MeshStandardMaterial({ color: carColors[i % carColors.length], roughness: 0.35, metalness: 0.4 }));
+        body.position.y = 0.72;
+        const cabin = new THREE.Mesh(new THREE.BoxGeometry(cfg.axis === 'x' ? 1.7 : 1.35, 0.65, cfg.axis === 'x' ? 1.35 : 1.7), new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.15, metalness: 0.8 }));
+        cabin.position.y = 1.42;
+        carGroup.add(body, cabin);
+        if (cfg.axis === 'x') carGroup.position.set(cfg.pos, 0, cfg.lane);
+        else carGroup.position.set(cfg.lane, 0, cfg.pos);
+        carGroup.userData = { ...cfg };
+        scene.add(carGroup);
+        cars.push(carGroup);
+        if (i < 4) {
+          const rayLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 25.5, 0), carGroup.position.clone()]), new THREE.LineBasicMaterial({ color: '#22d3ee', transparent: true, opacity: 0.45 }));
+          scene.add(rayLine); rayLines.push({ line: rayLine, target: carGroup, yOff: 1.2 });
+        }
+      });
+
+      window.pedestrians = [];
+      const shirtColors = ['#22d3ee', '#34d399', '#fbbf24', '#fb7185', '#c084fc', '#f472b6', '#60a5fa', '#f97316'];
+      for (let p = 0; p < 22; p++) {
+        const person = new THREE.Group();
+        const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 1.05, 8), new THREE.MeshStandardMaterial({ color: shirtColors[p % shirtColors.length] }));
+        torso.position.y = 0.95;
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 8), new THREE.MeshStandardMaterial({ color: '#fde68a' }));
+        head.position.y = 1.65;
+        person.add(torso, head);
+        const alongX = p % 2 === 0;
+        const sidewalk = (p % 4 < 2) ? 9.4 : 22.8;
+        const startCoord = -65 + (p * 7) % 130;
+        if (alongX) person.position.set(startCoord, 0, sidewalk);
+        else person.position.set(sidewalk, 0, startCoord);
+        person.userData = { alongX, dir: (p % 3 === 0) ? -1 : 1, speed: 0.055 + (p % 4) * 0.015, phase: p * 0.7 };
+        scene.add(person);
+        window.pedestrians.push(person);
       }
 
       ueMarker = new THREE.Group();
@@ -1171,7 +1241,33 @@
           w.scale.set(s, s, 1); w.material.opacity = (1 - p) * 0.65;
           w.material.color.set(p < 0.3 ? '#34d399' : p < 0.6 ? '#22d3ee' : p < 0.85 ? '#fbbf24' : '#fb7185');
         });
-        cars.forEach(c => { c.position.x += c.userData.speed; if (c.position.x > 85) c.position.x = -85; });
+        cars.forEach(c => {
+          const u = c.userData;
+          if (u.axis === 'x') {
+            c.position.x += u.speed * u.dir;
+            if (c.position.x > 88) c.position.x = -88;
+            if (c.position.x < -88) c.position.x = 88;
+          } else {
+            c.position.z += u.speed * u.dir;
+            if (c.position.z > 88) c.position.z = -88;
+            if (c.position.z < -88) c.position.z = 88;
+          }
+        });
+        if (window.pedestrians) {
+          window.pedestrians.forEach(person => {
+            const u = person.userData;
+            if (u.alongX) {
+              person.position.x += u.speed * u.dir;
+              if (person.position.x > 78) person.position.x = -78;
+              if (person.position.x < -78) person.position.x = 78;
+            } else {
+              person.position.z += u.speed * u.dir;
+              if (person.position.z > 78) person.position.z = -78;
+              if (person.position.z < -78) person.position.z = 78;
+            }
+            person.position.y = Math.abs(Math.sin(tNow * 6 + u.phase)) * 0.12;
+          });
+        }
         rayLines.forEach(r => {
           const pos = r.line.geometry.attributes.position.array;
           pos[3] = r.target.position.x; pos[4] = r.target.position.y + (r.yOff || 0); pos[5] = r.target.position.z;
@@ -1189,4 +1285,3 @@
   </script>
 </body>
 </html>
-“TelecomVerse_Pro_8_6_UZ.html” ko‘rsatilmoqda.
