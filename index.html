@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TelecomVerse Pro · 8.7 — O'zbekiston Tarmoqlari & Multi-Antenna 3D Simulyator</title>
+  <title>TelecomVerse Pro · 8.8 — O'zbekiston Tarmoqlari & Multi-Antenna 3D Simulyator</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -118,7 +118,7 @@
       </div>
       <div class="leading-tight min-w-0">
         <div class="text-sm font-extrabold tracking-tight text-white truncate">
-          TelecomVerse <span class="text-cyan-400">Pro 8.7</span> <span class="text-[10px] text-emerald-300 font-semibold ml-1">UZ Networks</span>
+          TelecomVerse <span class="text-cyan-400">Pro 8.8</span> <span class="text-[10px] text-emerald-300 font-semibold ml-1">UZ Networks</span>
         </div>
         <div class="flex items-center gap-1.5 text-[11px] text-slate-400">
           <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 pulse-dot"></span>
@@ -230,6 +230,44 @@
             <button onclick="addAntennaArray3D()" class="pill-btn active">+ Antenna Massiv</button>
             <button onclick="spawnUzOperatorTowers()" class="pill-btn">+ UZ Minoralar</button>
           </div>
+        </div>
+
+        <!-- Live Controllable Person & P2P Data Transfer HUD -->
+        <div class="absolute bottom-3 left-[310px] z-10 glass rounded-2xl p-3 w-[285px] shadow-2xl hidden sm:block">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-cyan-300">🚶 Jonli Odam &amp; P2P Uzatish</span>
+            <button onclick="triggerDataTransfer()" class="pill-btn active !py-0.5 !px-2 !text-[10px]">📤 Yuborish</button>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <div class="grid grid-cols-3 gap-1 w-[96px] select-none">
+              <div></div>
+              <button onpointerdown="setMoveKey('up',true)" onpointerup="setMoveKey('up',false)" onpointerleave="setMoveKey('up',false)" class="pill-btn !p-1 text-center">▲</button>
+              <div></div>
+              <button onpointerdown="setMoveKey('left',true)" onpointerup="setMoveKey('left',false)" onpointerleave="setMoveKey('left',false)" class="pill-btn !p-1 text-center">◀</button>
+              <button onpointerdown="setMoveKey('down',true)" onpointerup="setMoveKey('down',false)" onpointerleave="setMoveKey('down',false)" class="pill-btn !p-1 text-center">▼</button>
+              <button onpointerdown="setMoveKey('right',true)" onpointerup="setMoveKey('right',false)" onpointerleave="setMoveKey('right',false)" class="pill-btn !p-1 text-center">▶</button>
+            </div>
+            <div class="flex-1 text-[10px] space-y-1">
+              <div class="flex justify-between text-slate-400">
+                <span>Qabul qiluvchi:</span>
+                <select id="tx-recipient-select" onchange="updateRecipientTarget()" class="bg-slate-900 border border-slate-700 rounded px-1 py-0.5 text-[10px] text-amber-300 outline-none">
+                  <option value="0">Odam #1 (Vodiy)</option>
+                  <option value="1">Odam #2 (Markaz)</option>
+                  <option value="2">Odam #3 (Kampus)</option>
+                  <option value="3">Odam #4 (Sharq)</option>
+                </select>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-slate-400">Holat:</span>
+                <span id="tx-status" class="mono text-emerald-300 font-semibold">Tayyor</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-slate-400">Masofa:</span>
+                <span id="tx-dist" class="mono text-cyan-200">0.0 m</span>
+              </div>
+            </div>
+          </div>
+          <div class="text-[9px] text-slate-400 mt-1.5">WASD yoki Streлка tugmalari bilan ham boshqariladi.</div>
         </div>
 
         <!-- Bottom-Left UE Probe HUD -->
@@ -493,7 +531,7 @@
             <span>help | operators | ping | tracert | bands | show interface | clear</span>
           </div>
           <div id="cli-out" class="flex-1 p-4 overflow-y-auto mono text-xs text-emerald-300 space-y-1">
-            <div class="text-slate-400">TelecomVerse UZ CLI v8.7. Buyruqlar uchun 'help' yozing.</div>
+            <div class="text-slate-400">TelecomVerse UZ CLI v8.8. Buyruqlar uchun 'help' yozing.</div>
           </div>
           <form onsubmit="runCLI(event)" class="flex border-t border-slate-800 bg-slate-950">
             <span class="px-3 py-2.5 mono text-xs text-cyan-400">&gt;</span>
@@ -940,6 +978,51 @@
       const ueRay = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 25.5, 0), new THREE.Vector3(state.uePos.x, 2.6, state.uePos.z)]), new THREE.LineBasicMaterial({ color: '#34d399', transparent: true, opacity: 0.8 }));
       scene.add(ueRay); rayLines.push({ line: ueRay, target: ueMarker, yOff: 2.6 });
 
+      // Controllable Person (Jonli Odam) with glowing phone
+      window.playerPerson = new THREE.Group();
+      const pTorso = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.36, 1.25, 10), new THREE.MeshStandardMaterial({ color: '#38bdf8', emissive: '#0284c7', emissiveIntensity: 0.35 }));
+      pTorso.position.y = 1.05;
+      const pHead = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 10), new THREE.MeshStandardMaterial({ color: '#fde68a' }));
+      pHead.position.y = 1.92;
+      const pPhone = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.36, 0.06), new THREE.MeshBasicMaterial({ color: '#22d3ee' }));
+      pPhone.position.set(0.45, 1.25, 0.25);
+      const pRing = new THREE.Mesh(new THREE.RingGeometry(0.75, 1.05, 24), new THREE.MeshBasicMaterial({ color: '#22d3ee', side: THREE.DoubleSide, transparent: true, opacity: 0.7 }));
+      pRing.rotation.x = -Math.PI / 2; pRing.position.y = 0.08;
+      window.playerPerson.add(pTorso, pHead, pPhone, pRing);
+      window.playerPerson.position.set(-18, 0, 18);
+      scene.add(window.playerPerson);
+
+      // Recipient people (highlighted with amber phone beacons)
+      window.recipientIndices = [0, 3, 7, 11];
+      window.recipientRings = [];
+      window.recipientIndices.forEach((idx, rIdx) => {
+        const person = window.pedestrians && window.pedestrians[idx];
+        if (!person) return;
+        const phone = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.36, 0.06), new THREE.MeshBasicMaterial({ color: '#fbbf24' }));
+        phone.position.set(-0.45, 1.25, 0.22);
+        person.add(phone);
+        const ring = new THREE.Mesh(new THREE.RingGeometry(0.75, 1.05, 24), new THREE.MeshBasicMaterial({ color: '#fbbf24', side: THREE.DoubleSide, transparent: true, opacity: rIdx === 0 ? 0.85 : 0.35 }));
+        ring.rotation.x = -Math.PI / 2; ring.position.y = 0.08;
+        person.add(ring);
+        window.recipientRings.push(ring);
+      });
+
+      // Data Transfer Beams: Sender -> Tower -> Recipient
+      const beamMat1 = new THREE.LineBasicMaterial({ color: '#22d3ee', transparent: true, opacity: 0.9 });
+      const beamMat2 = new THREE.LineBasicMaterial({ color: '#fbbf24', transparent: true, opacity: 0.9 });
+      window.txBeamUp = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), beamMat1);
+      window.txBeamDown = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), beamMat2);
+      scene.add(window.txBeamUp, window.txBeamDown);
+
+      // Animated data packets traveling along the path
+      window.txPackets = [];
+      for (let k = 0; k < 10; k++) {
+        const pkt = new THREE.Mesh(new THREE.SphereGeometry(0.35, 10, 10), new THREE.MeshBasicMaterial({ color: k < 5 ? '#34d399' : '#fbbf24' }));
+        pkt.userData = { t: k / 10, leg: k < 5 ? 0 : 1 };
+        scene.add(pkt);
+        window.txPackets.push(pkt);
+      }
+
       const raycaster = new THREE.Raycaster(), mouse = new THREE.Vector2();
       renderer.domElement.addEventListener('pointerdown', e => {
         if (e.button !== 0) return;
@@ -1273,11 +1356,1548 @@
           pos[3] = r.target.position.x; pos[4] = r.target.position.y + (r.yOff || 0); pos[5] = r.target.position.z;
           r.line.geometry.attributes.position.needsUpdate = true;
         });
+        // Live controllable person movement
+        if (window.playerPerson) {
+          const mv = window._moveKeys || { up: false, down: false, left: false, right: false };
+          const spd = 0.42;
+          if (mv.up) window.playerPerson.position.z -= spd;
+          if (mv.down) window.playerPerson.position.z += spd;
+          if (mv.left) window.playerPerson.position.x -= spd;
+          if (mv.right) window.playerPerson.position.x += spd;
+          window.playerPerson.position.x = Math.max(-78, Math.min(78, window.playerPerson.position.x));
+          window.playerPerson.position.z = Math.max(-78, Math.min(78, window.playerPerson.position.z));
+          const moving = mv.up || mv.down || mv.left || mv.right;
+          window.playerPerson.position.y = moving ? Math.abs(Math.sin(tNow * 10)) * 0.14 : 0;
+
+          // Recipient selection & data transfer beams
+          const recSel = document.getElementById('tx-recipient-select');
+          const rIdx = recSel ? Number(recSel.value) : 0;
+          const pedIdx = (window.recipientIndices && window.recipientIndices[rIdx]) || 0;
+          const recPerson = window.pedestrians && window.pedestrians[pedIdx];
+          if (window.recipientRings) {
+            window.recipientRings.forEach((rg, i) => rg.material.opacity = i === rIdx ? 0.9 : 0.25);
+          }
+
+          if (recPerson) {
+            const pStart = new THREE.Vector3(window.playerPerson.position.x, 1.4, window.playerPerson.position.z);
+            const pTower = new THREE.Vector3(0, 25.5, 0);
+            const pEnd = new THREE.Vector3(recPerson.position.x, 1.4, recPerson.position.z);
+
+            const posUp = window.txBeamUp.geometry.attributes.position.array;
+            posUp[0] = pStart.x; posUp[1] = pStart.y; posUp[2] = pStart.z;
+            posUp[3] = pTower.x; posUp[4] = pTower.y; posUp[5] = pTower.z;
+            window.txBeamUp.geometry.attributes.position.needsUpdate = true;
+
+            const posDown = window.txBeamDown.geometry.attributes.position.array;
+            posDown[0] = pTower.x; posDown[1] = pTower.y; posDown[2] = pTower.z;
+            posDown[3] = pEnd.x; posDown[4] = pEnd.y; posDown[5] = pEnd.z;
+            window.txBeamDown.geometry.attributes.position.needsUpdate = true;
+
+            const burst = window._txBurstTimer && window._txBurstTimer > 0 ? 1.45 : 0.55;
+            if (window._txBurstTimer > 0) window._txBurstTimer -= 0.016;
+
+            window.txPackets.forEach((pkt, k) => {
+              const prog = (tNow * burst + k * 0.1) % 1;
+              if (prog < 0.5) {
+                const u = prog * 2;
+                pkt.position.lerpVectors(pStart, pTower, u);
+                pkt.material.color.set('#22d3ee');
+              } else {
+                const u = (prog - 0.5) * 2;
+                pkt.position.lerpVectors(pTower, pEnd, u);
+                pkt.material.color.set('#fbbf24');
+              }
+            });
+
+            const dist = Math.hypot(recPerson.position.x - window.playerPerson.position.x, recPerson.position.z - window.playerPerson.position.z);
+            const txDistEl = document.getElementById('tx-dist');
+            const txStatusEl = document.getElementById('tx-status');
+            if (txDistEl) txDistEl.textContent = `${dist.toFixed(1)} m`;
+            if (txStatusEl) txStatusEl.textContent = (window._txBurstTimer > 0) ? 'Yuborilmoqda...' : 'Jonli oqim';
+          }
+        }
+
         if (state.workspace === 'campus') renderer.render(scene, camera);
       }
       if (state.workspace === 'tablet') drawEHS(tNow);
       if (state.workspace === 'signals') drawSignals(tNow);
     }
+
+    window._moveKeys = { up: false, down: false, left: false, right: false };
+    window._txBurstTimer = 0;
+    function setMoveKey(dir, down) { window._moveKeys[dir] = down; }
+    function updateRecipientTarget() { toast("Qabul qiluvchi odam o'zgartirildi!", 'cyan'); }
+    function triggerDataTransfer() {
+      window._txBurstTimer = 4.0;
+      toast("Ma'lumot paketlari telefon -> minora -> qabul qiluvchiga yuborilmoqda!", 'emerald');
+    }
+    window.addEventListener('keydown', e => {
+      const k = e.key.toLowerCase();
+      if (k === 'w' || e.key === 'ArrowUp') window._moveKeys.up = true;
+      if (k === 's' || e.key === 'ArrowDown') window._moveKeys.down = true;
+      if (k === 'a' || e.key === 'ArrowLeft') window._moveKeys.left = true;
+      if (k === 'd' || e.key === 'ArrowRight') window._moveKeys.right = true;
+    });
+    window.addEventListener('keyup', e => {
+      const k = e.key.toLowerCase();
+      if (k === 'w' || e.key === 'ArrowUp') window._moveKeys.up = false;
+      if (k === 's' || e.key === 'ArrowDown') window._moveKeys.down = false;
+      if (k === 'a' || e.key === 'ArrowLeft') window._moveKeys.left = false;
+      if (k === 'd' || e.key === 'ArrowRight') window._moveKeys.right = false;
+    });
+
+    window.addEventListener('load', () => {
+      init3DCampus(); initHeatmap2D(); updateUELink(); renderUzBandsTable(); loop();
+    });
+  </script>
+</body>
+</html><!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TelecomVerse Pro · 8.8 — O'zbekiston Tarmoqlari & Multi-Antenna 3D Simulyator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <style>
+    :root {
+      --bg-base: #070c18;
+      --bg-panel: #0d1526;
+      --bg-card: rgba(15, 25, 45, 0.78);
+      --border: rgba(56, 189, 248, 0.18);
+      --cyan: #22d3ee;
+      --sky: #38bdf8;
+      --emerald: #34d399;
+      --amber: #fbbf24;
+      --rose: #fb7185;
+      --indigo: #818cf8;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0;
+      width: 100%; height: 100%;
+      overflow: hidden;
+      background: var(--bg-base);
+      color: #e2e8f0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.4); }
+    ::-webkit-scrollbar-thumb { background: rgba(56, 189, 248, 0.35); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(56, 189, 248, 0.65); }
+    .glass {
+      background: rgba(11, 18, 33, 0.84);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+    }
+    .card {
+      background: var(--bg-card);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      border-radius: 14px;
+    }
+    .nav-btn {
+      display: flex; align-items: center; gap: 10px;
+      width: 100%; padding: 10px 12px;
+      border-radius: 12px;
+      font-size: 13px; font-weight: 500;
+      color: #94a3b8;
+      transition: all 0.18s ease;
+      cursor: pointer; border: 1px solid transparent;
+      text-align: left;
+    }
+    .nav-btn:hover { background: rgba(56, 189, 248, 0.08); color: #e2e8f0; }
+    .nav-btn.active {
+      background: linear-gradient(90deg, rgba(34, 211, 238, 0.16), rgba(99, 102, 241, 0.08));
+      border-color: rgba(34, 211, 238, 0.35);
+      color: #22d3ee; font-weight: 600;
+    }
+    .pill-btn {
+      background: rgba(15, 23, 42, 0.82);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      color: #cbd5e1;
+      border-radius: 9px;
+      padding: 5px 10px;
+      font-size: 11px; font-weight: 600;
+      cursor: pointer; transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+    .pill-btn:hover { border-color: var(--cyan); color: var(--cyan); }
+    .pill-btn.active {
+      background: rgba(34, 211, 238, 0.2);
+      border-color: var(--cyan);
+      color: #fff;
+    }
+    input[type="range"] {
+      -webkit-appearance: none;
+      width: 100%; height: 5px;
+      background: rgba(51, 65, 85, 0.85);
+      border-radius: 999px; outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 14px; height: 14px; border-radius: 50%;
+      background: var(--cyan); border: 2px solid #020617;
+      box-shadow: 0 0 8px rgba(34, 211, 238, 0.7);
+      cursor: pointer;
+    }
+    .workspace { display: none; width: 100%; height: 100%; overflow: hidden; }
+    .workspace.active { display: flex; }
+    #toast {
+      position: fixed; bottom: 20px; left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      opacity: 0; pointer-events: none;
+      z-index: 100; transition: all 0.22s ease;
+    }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+    .pulse-dot { animation: pulseDot 1.6s infinite ease-in-out; }
+  </style>
+</head>
+<body class="flex flex-col h-screen w-screen bg-[#070c18] text-slate-100">
+  <!-- TOP NAVIGATION BAR -->
+  <header class="h-14 shrink-0 glass border-x-0 border-t-0 px-4 flex items-center justify-between gap-3 z-30">
+    <div class="flex items-center gap-3 min-w-0">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-400 via-sky-500 to-indigo-500 flex items-center justify-center font-black text-slate-950 text-sm shadow-lg shadow-cyan-500/20 shrink-0">
+        UZ
+      </div>
+      <div class="leading-tight min-w-0">
+        <div class="text-sm font-extrabold tracking-tight text-white truncate">
+          TelecomVerse <span class="text-cyan-400">Pro 8.8</span> <span class="text-[10px] text-emerald-300 font-semibold ml-1">UZ Networks</span>
+        </div>
+        <div class="flex items-center gap-1.5 text-[11px] text-slate-400">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 pulse-dot"></span>
+          <input id="author-input" type="text" value="Fattoxov Abdulloh"
+            title="Muallif nomini tahrirlash"
+            onchange="state.author = this.value; saveState();"
+            class="bg-transparent border-b border-transparent hover:border-slate-600 focus:border-cyan-400 outline-none text-slate-300 text-[11px] w-36 truncate" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Operator Selector -->
+    <div class="flex items-center gap-1.5 overflow-x-auto max-w-[46vw]">
+      <select id="uz-operator-select" onchange="selectUzOperator(this.value)"
+        class="bg-slate-900/90 border border-cyan-500/40 rounded-lg px-2.5 py-1 text-xs font-semibold text-cyan-200 outline-none">
+        <option value="ALL">🇺🇿 Barcha UZ tarmoqlar (Multi-Carrier)</option>
+        <option value="UZMOBILE">Uzmobile (Uztelecom)</option>
+        <option value="UCELL">Ucell (Coscom)</option>
+        <option value="BEELINE">Beeline Uzbekistan</option>
+        <option value="MOBIUZ">Mobiuz (UMS)</option>
+        <option value="PERFECTUM">Perfectum (CDMA/4G)</option>
+      </select>
+    </div>
+
+    <!-- Quick KPI Pills -->
+    <div class="hidden xl:flex items-center gap-2">
+      <div class="px-3 py-1 rounded-lg bg-slate-900/80 border border-slate-700/60 text-[11px] flex items-center gap-1.5">
+        <span class="text-slate-400">Antennalar:</span>
+        <span id="kpi-top-ant" class="mono font-bold text-cyan-300">9</span>
+      </div>
+      <div class="px-3 py-1 rounded-lg bg-slate-900/80 border border-slate-700/60 text-[11px] flex items-center gap-1.5">
+        <span class="text-slate-400">RSSI:</span>
+        <span id="kpi-top-rssi" class="mono font-bold text-sky-300">-62.0 dBm</span>
+      </div>
+      <div class="px-3 py-1 rounded-lg bg-slate-900/80 border border-slate-700/60 text-[11px] flex items-center gap-1.5">
+        <span class="text-slate-400">Tezlik:</span>
+        <span id="kpi-top-rate" class="mono font-bold text-amber-300">780 Mbps</span>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button onclick="exportJSON()" class="pill-btn" title="JSON eksport">⬇️ JSON</button>
+      <label class="pill-btn cursor-pointer" title="JSON import">
+        ⬆️ Import
+        <input type="file" accept=".json" onchange="importJSON(event)" class="hidden" />
+      </label>
+      <button onclick="saveState(true)" class="pill-btn active">💾 Saqlash</button>
+    </div>
+  </header>
+
+  <div class="flex flex-1 overflow-hidden">
+    <!-- Left Sidebar -->
+    <aside class="w-16 md:w-56 shrink-0 bg-[#0a1120] border-r border-slate-800/80 p-2 md:p-3 flex flex-col justify-between z-20">
+      <nav class="space-y-1">
+        <button onclick="switchWorkspace('campus')" data-ws="campus" class="nav-btn active">
+          <span class="text-lg shrink-0">🏙️</span><span class="hidden md:inline truncate">3D Kampus & RF</span>
+        </button>
+        <button onclick="switchWorkspace('heatmap')" data-ws="heatmap" class="nav-btn">
+          <span class="text-lg shrink-0">🗺️</span><span class="hidden md:inline truncate">2D Qamrov Xaritasi</span>
+        </button>
+        <button onclick="switchWorkspace('tablet')" data-ws="tablet" class="nav-btn">
+          <span class="text-lg shrink-0">📐</span><span class="hidden md:inline truncate">Muhandis Plansheti</span>
+        </button>
+        <button onclick="switchWorkspace('signals')" data-ws="signals" class="nav-btn">
+          <span class="text-lg shrink-0">〰️</span><span class="hidden md:inline truncate">Signallar & Audio Lab</span>
+        </button>
+        <button onclick="switchWorkspace('network')" data-ws="network" class="nav-btn">
+          <span class="text-lg shrink-0">🌐</span><span class="hidden md:inline truncate">Tarmoq & CLI Lab</span>
+        </button>
+        <button onclick="switchWorkspace('noc')" data-ws="noc" class="nav-btn">
+          <span class="text-lg shrink-0">📊</span><span class="hidden md:inline truncate">NOC Boshqaruv</span>
+        </button>
+      </nav>
+      <div class="hidden md:block card p-3 text-[11px] space-y-1.5">
+        <div class="flex items-center justify-between text-slate-400">
+          <span>UZ Operatorlar</span>
+          <span class="mono text-emerald-400 font-semibold">5 ta</span>
+        </div>
+        <div class="flex items-center justify-between text-slate-400">
+          <span>Faol minoralar</span>
+          <span id="sidebar-towers" class="mono text-cyan-300 font-semibold">5 / 5</span>
+        </div>
+        <div class="flex items-center justify-between text-slate-400">
+          <span>Jami antennalar</span>
+          <span id="sidebar-antennas" class="mono text-amber-300 font-semibold">15</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Workspaces -->
+    <main class="flex-1 relative overflow-hidden bg-[#070c18]">
+      <!-- 1. 3D CAMPUS -->
+      <section id="ws-campus" class="workspace active relative">
+        <div id="campus-viewport" class="w-full h-full relative cursor-crosshair"></div>
+
+        <!-- Top-Left Controls -->
+        <div class="absolute top-3 left-3 flex flex-col gap-2 z-10 max-w-[calc(100%-325px)]">
+          <div class="glass rounded-xl p-1.5 flex flex-wrap items-center gap-1">
+            <button onclick="setCamPreset('overview')" id="cam-overview" class="pill-btn active">Umumiy</button>
+            <button onclick="setCamPreset('tower')" id="cam-tower" class="pill-btn">Minora</button>
+            <button onclick="setCamPreset('top')" id="cam-top" class="pill-btn">Yuqoridan</button>
+            <button onclick="toggleAutoOrbit()" id="cam-auto" class="pill-btn">🔄 Aylanma</button>
+          </div>
+          <div class="glass rounded-xl p-1.5 flex flex-wrap items-center gap-1">
+            <button onclick="toggle3DLayer('waves')" id="lyr-waves" class="pill-btn active">To'lqinlar</button>
+            <button onclick="toggle3DLayer('rays')" id="lyr-rays" class="pill-btn active">Ray-Tracing</button>
+            <button onclick="toggle3DLayer('heatmap')" id="lyr-heatmap" class="pill-btn active">Issiqlik xaritasi</button>
+            <button onclick="toggle3DLayer('buildings')" id="lyr-buildings" class="pill-btn active">Binolar</button>
+            <button onclick="addAntennaArray3D()" class="pill-btn active">+ Antenna Massiv</button>
+            <button onclick="spawnUzOperatorTowers()" class="pill-btn">+ UZ Minoralar</button>
+          </div>
+        </div>
+
+        <!-- Live Controllable Person & P2P Data Transfer HUD -->
+        <div class="absolute bottom-3 left-[310px] z-10 glass rounded-2xl p-3 w-[285px] shadow-2xl hidden sm:block">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-cyan-300">🚶 Jonli Odam &amp; P2P Uzatish</span>
+            <button onclick="triggerDataTransfer()" class="pill-btn active !py-0.5 !px-2 !text-[10px]">📤 Yuborish</button>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <div class="grid grid-cols-3 gap-1 w-[96px] select-none">
+              <div></div>
+              <button onpointerdown="setMoveKey('up',true)" onpointerup="setMoveKey('up',false)" onpointerleave="setMoveKey('up',false)" class="pill-btn !p-1 text-center">▲</button>
+              <div></div>
+              <button onpointerdown="setMoveKey('left',true)" onpointerup="setMoveKey('left',false)" onpointerleave="setMoveKey('left',false)" class="pill-btn !p-1 text-center">◀</button>
+              <button onpointerdown="setMoveKey('down',true)" onpointerup="setMoveKey('down',false)" onpointerleave="setMoveKey('down',false)" class="pill-btn !p-1 text-center">▼</button>
+              <button onpointerdown="setMoveKey('right',true)" onpointerup="setMoveKey('right',false)" onpointerleave="setMoveKey('right',false)" class="pill-btn !p-1 text-center">▶</button>
+            </div>
+            <div class="flex-1 text-[10px] space-y-1">
+              <div class="flex justify-between text-slate-400">
+                <span>Qabul qiluvchi:</span>
+                <select id="tx-recipient-select" onchange="updateRecipientTarget()" class="bg-slate-900 border border-slate-700 rounded px-1 py-0.5 text-[10px] text-amber-300 outline-none">
+                  <option value="0">Odam #1 (Vodiy)</option>
+                  <option value="1">Odam #2 (Markaz)</option>
+                  <option value="2">Odam #3 (Kampus)</option>
+                  <option value="3">Odam #4 (Sharq)</option>
+                </select>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-slate-400">Holat:</span>
+                <span id="tx-status" class="mono text-emerald-300 font-semibold">Tayyor</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-slate-400">Masofa:</span>
+                <span id="tx-dist" class="mono text-cyan-200">0.0 m</span>
+              </div>
+            </div>
+          </div>
+          <div class="text-[9px] text-slate-400 mt-1.5">WASD yoki Streлка tugmalari bilan ham boshqariladi.</div>
+        </div>
+
+        <!-- Bottom-Left UE Probe HUD -->
+        <div class="absolute bottom-3 left-3 z-10 glass rounded-2xl p-3.5 w-[290px] shadow-2xl">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-300">📱 UE (Smartfon · Dual/Multi-SIM)</span>
+            <span id="ue-quality" class="mono text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">A'lo</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <div class="bg-slate-900/70 rounded-lg p-2 border border-slate-800">
+              <div class="text-[10px] text-slate-400">Masofa</div>
+              <div id="ue-dist" class="mono font-bold text-white">36.4 m</div>
+            </div>
+            <div class="bg-slate-900/70 rounded-lg p-2 border border-slate-800">
+              <div class="text-[10px] text-slate-400">Path Loss</div>
+              <div id="ue-loss" class="mono font-bold text-amber-300">89.2 dB</div>
+            </div>
+            <div class="bg-slate-900/70 rounded-lg p-2 border border-slate-800">
+              <div class="text-[10px] text-slate-400">RSSI</div>
+              <div id="ue-rssi" class="mono font-bold text-cyan-300">-62.0 dBm</div>
+            </div>
+            <div class="bg-slate-900/70 rounded-lg p-2 border border-slate-800">
+              <div class="text-[10px] text-slate-400">SINR / Tezlik</div>
+              <div id="ue-sinr" class="mono font-bold text-emerald-300">24 dB</div>
+            </div>
+          </div>
+          <div class="mt-2 pt-2 border-t border-slate-800 flex items-center justify-between text-[11px]">
+            <span class="text-slate-400">Eng kuchli UZ tarmoq:</span>
+            <span id="ue-best-op" class="mono font-bold text-emerald-300">UZMOBILE 5G</span>
+          </div>
+          <div class="mt-1 flex items-center justify-between text-[11px]">
+            <span class="text-slate-400">Maks. O'tkazuvchanlik:</span>
+            <span id="ue-rate" class="mono font-bold text-sky-300">780 Mbps</span>
+          </div>
+        </div>
+
+        <!-- Right RF & Multi-Antenna Inspector -->
+        <aside id="rf-inspector" class="absolute top-3 right-3 bottom-3 w-[290px] glass rounded-2xl flex flex-col overflow-hidden z-10 transition-transform duration-200">
+          <div class="px-3.5 py-2.5 border-b border-slate-800 flex items-center justify-between">
+            <span class="text-xs font-bold text-white uppercase tracking-wider">📡 RF & Antennalar</span>
+            <button onclick="toggleInspector()" class="text-slate-400 hover:text-white text-xs px-1.5">✕</button>
+          </div>
+          <div class="p-3.5 overflow-y-auto space-y-3 flex-1 text-xs">
+            <div>
+              <div class="flex justify-between mb-1">
+                <span class="text-slate-400">Sektor Antennalar Soni</span>
+                <span id="rf-lbl-antcount" class="mono text-cyan-300 font-semibold">3 sektor (9 panel)</span>
+              </div>
+              <input id="rf-antcount" type="range" min="1" max="12" value="3" oninput="onAntennaCountChange()" />
+            </div>
+            <div>
+              <div class="flex justify-between mb-1">
+                <span class="text-slate-400">MIMO Qatlamlari</span>
+                <span id="rf-lbl-mimo" class="mono text-emerald-300 font-semibold">4x4 MIMO</span>
+              </div>
+              <select id="rf-mimo" onchange="onRFChange()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs mono text-white">
+                <option value="1">1x1 SISO</option>
+                <option value="2">2x2 MIMO</option>
+                <option value="4" selected>4x4 MIMO</option>
+                <option value="8">8x8 Massive MIMO</option>
+                <option value="16">16x16 Beamforming</option>
+              </select>
+            </div>
+            <div>
+              <div class="flex justify-between mb-1">
+                <span class="text-slate-400">Uzatish Quvvati (Tx)</span>
+                <span id="rf-lbl-tx" class="mono text-emerald-300 font-semibold">43 dBm</span>
+              </div>
+              <input id="rf-tx" type="range" min="20" max="50" value="43" oninput="onRFChange()" />
+            </div>
+            <div>
+              <div class="flex justify-between mb-1">
+                <span class="text-slate-400">Chastota (f)</span>
+                <span id="rf-lbl-freq" class="mono text-cyan-300 font-semibold">3500 MHz</span>
+              </div>
+              <select id="rf-freq" onchange="onRFChange()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs mono text-white">
+                <option value="700">700 MHz (5G Low / B28)</option>
+                <option value="800">800 MHz (LTE B20 / UZ)</option>
+                <option value="900">900 MHz (GSM/LTE B8)</option>
+                <option value="1800">1800 MHz (LTE B3)</option>
+                <option value="2100">2100 MHz (UMTS/LTE B1)</option>
+                <option value="2600">2600 MHz (LTE-A B7/B38)</option>
+                <option value="3500" selected>3500 MHz (5G n78)</option>
+                <option value="28000">28000 MHz (5G mmWave)</option>
+              </select>
+            </div>
+            <div>
+              <div class="flex justify-between mb-1">
+                <span class="text-slate-400">Antenna Gain (Gt)</span>
+                <span id="rf-lbl-gain" class="mono text-sky-300 font-semibold">15 dBi</span>
+              </div>
+              <input id="rf-gain" type="range" min="2" max="24" value="15" oninput="onRFChange()" />
+            </div>
+            <div>
+              <div class="flex justify-between mb-1">
+                <span class="text-slate-400">Minora Balandligi</span>
+                <span id="rf-lbl-height" class="mono text-amber-300 font-semibold">26 m</span>
+              </div>
+              <input id="rf-height" type="range" min="12" max="50" value="26" oninput="onRFChange()" />
+            </div>
+            <div>
+              <label class="text-slate-400 block mb-1">Muhit Modeli</label>
+              <select id="rf-env" onchange="onRFChange()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white">
+                <option value="urban" selected>Shahar (Urban)</option>
+                <option value="suburban">Sub-shahar (Suburban)</option>
+                <option value="open">Ochiq maydon (Open)</option>
+              </select>
+            </div>
+            <div class="pt-2 border-t border-slate-800 space-y-1 text-[11px]">
+              <div class="flex justify-between"><span class="text-slate-400">To'lqin uzunligi (λ):</span><span id="rf-lbl-lambda" class="mono text-cyan-300">8.57 cm</span></div>
+              <div class="flex justify-between"><span class="text-slate-400">EIRP Quvvat:</span><span id="rf-lbl-eirp" class="mono text-emerald-300">58 dBm</span></div>
+            </div>
+            <div class="pt-2 border-t border-slate-800">
+              <div class="text-[11px] font-bold text-white mb-1.5">🇺🇿 UZ Operatorlar (Scan)</div>
+              <div id="uz-scan-list" class="space-y-1.5"></div>
+            </div>
+          </div>
+        </aside>
+        <button id="btn-open-inspector" onclick="toggleInspector()" class="hidden absolute top-3 right-3 z-10 pill-btn active">📡 RF Panel</button>
+      </section>
+
+      <!-- 2. 2D HEATMAP -->
+      <section id="ws-heatmap" class="workspace flex-col p-4 gap-3 overflow-y-auto">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-white">🗺️ Interaktiv 2D Qamrov Xaritasi (O'zbekiston Tarmoqlari)</h2>
+            <p class="text-xs text-slate-400">Minoralarni sudrab harakatlantiring. Uzmobile, Ucell, Beeline, Mobiuz va Perfectum qamrovini solishtiring.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="addExtraTower()" class="pill-btn active">+ Minora qo'shish (maks 8)</button>
+            <button onclick="toggleHeatmapMode()" id="btn-hm-mode" class="pill-btn">Rejim: RSSI</button>
+          </div>
+        </div>
+        <div class="flex-1 grid grid-cols-1 lg:grid-cols-4 gap-3 min-h-[380px]">
+          <div class="lg:col-span-3 card p-2 flex flex-col relative overflow-hidden">
+            <canvas id="hm-canvas" class="w-full h-full rounded-xl cursor-pointer"></canvas>
+            <div class="absolute bottom-4 left-4 right-4 flex items-center justify-between gap-3 pointer-events-none">
+              <div class="glass px-3 py-1.5 rounded-lg flex items-center gap-2 text-[10px] mono">
+                <span class="text-rose-400">-110 dBm</span>
+                <div class="w-32 h-2 rounded-full" style="background: linear-gradient(to right,#311042,#9d174d,#ef4444,#f59e0b,#10b981,#22d3ee);"></div>
+                <span class="text-cyan-300">-30 dBm</span>
+              </div>
+              <div id="hm-probe" class="glass px-3 py-1.5 rounded-lg text-[11px] mono text-cyan-200">Nuqtani bosing</div>
+            </div>
+          </div>
+          <div class="card p-3.5 space-y-2.5 overflow-y-auto" id="hm-tower-list"></div>
+        </div>
+      </section>
+
+      <!-- 3. ENGINEER TABLET -->
+      <section id="ws-tablet" class="workspace flex-col p-4 gap-4 overflow-y-auto">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="card p-4 flex flex-col gap-2">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-white">📈 FSPL vs Urban (Okumura-Hata / COST-231)</h3>
+              <span class="mono text-[10px] text-cyan-300">d = 10m..1000m</span>
+            </div>
+            <canvas id="chart-pathloss" class="w-full h-56 rounded-xl bg-slate-950/90"></canvas>
+          </div>
+          <div class="card p-4 flex flex-col gap-2">
+            <div class="flex items-center justify-between flex-wrap gap-2">
+              <h3 class="text-sm font-bold text-white">🧲 E/H/S EM To'lqin Polyarizatsiyasi</h3>
+              <div class="flex gap-1">
+                <button onclick="setPol('linear')" data-pol="linear" class="pol-btn pill-btn active">Chiziqli</button>
+                <button onclick="setPol('circular')" data-pol="circular" class="pol-btn pill-btn">Aylanma</button>
+                <button onclick="setPol('elliptical')" data-pol="elliptical" class="pol-btn pill-btn">Elliptik</button>
+              </div>
+            </div>
+            <canvas id="chart-ehs" class="w-full h-56 rounded-xl bg-slate-950/90"></canvas>
+          </div>
+          <div class="card p-4 flex flex-col gap-2">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-white">📡 Antenna Yo'nalish Diagrammasi</h3>
+              <select id="ant-pattern-type" onchange="drawPattern()" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs text-white">
+                <option value="sector">Sektor (120° 5G)</option>
+                <option value="omni">Omnidirectional</option>
+                <option value="dipole">Dipol</option>
+                <option value="yagi">Yagi-Uda (Tor nur)</option>
+              </select>
+            </div>
+            <canvas id="chart-pattern" class="w-full h-56 rounded-xl bg-slate-950/90"></canvas>
+          </div>
+          <div class="card p-4 flex flex-col gap-3">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="text-sm font-bold text-white">🇺🇿 O'zbekiston Operatorlari Spektr Jadvali</h3>
+                <p class="text-[11px] text-slate-400">MCC 434 · 5G / 4G LTE / GSM diapazonlari</p>
+              </div>
+              <span class="mono text-xs text-emerald-400 font-bold">MCC 434</span>
+            </div>
+            <div id="uz-bands-table" class="space-y-1.5 overflow-y-auto max-h-52 text-xs"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. SIGNALS LAB -->
+      <section id="ws-signals" class="workspace flex-col p-4 gap-4 overflow-y-auto">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-white">〰️ Signallar, FFT Spektr & Konstellyatsiya Laboratoriyasi</h2>
+            <p class="text-xs text-slate-400">AM, FM, QPSK, 16-QAM modulyatsiya va Web Audio API generatori</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <select id="sig-mod" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white">
+              <option value="AM">AM (Amplituda)</option>
+              <option value="FM">FM (Chastota)</option>
+              <option value="QPSK">QPSK (4 nuqta)</option>
+              <option value="16QAM" selected>16-QAM (16 nuqta)</option>
+            </select>
+            <div class="flex items-center gap-2 glass px-3 py-1 rounded-lg text-xs">
+              <span class="text-slate-400">SNR:</span>
+              <input id="sig-snr" type="range" min="0" max="40" value="22" class="w-24" oninput="document.getElementById('sig-snr-lbl').textContent=this.value+' dB'" />
+              <span id="sig-snr-lbl" class="mono text-amber-300 w-10">22 dB</span>
+            </div>
+            <button onclick="toggleAudio()" id="btn-audio" class="pill-btn active">🔊 Tone</button>
+          </div>
+        </div>
+        <div class="flex-1 grid grid-cols-1 lg:grid-cols-3 gap-4 min-h-[380px]">
+          <div class="lg:col-span-2 flex flex-col gap-4">
+            <div class="card p-3 flex-1 flex flex-col">
+              <div class="text-[11px] font-semibold text-cyan-300 mb-1">Vaqt sohasi (Ossillograf)</div>
+              <canvas id="sig-scope" class="w-full h-44 rounded-lg bg-slate-950/90"></canvas>
+            </div>
+            <div class="card p-3 flex-1 flex flex-col">
+              <div class="text-[11px] font-semibold text-emerald-300 mb-1">Chastota sohasi (FFT Spektr)</div>
+              <canvas id="sig-fft" class="w-full h-44 rounded-lg bg-slate-950/90"></canvas>
+            </div>
+          </div>
+          <div class="card p-3 flex flex-col">
+            <div class="text-[11px] font-semibold text-indigo-300 mb-1">I/Q Konstellyatsiya Diagrammasi</div>
+            <canvas id="sig-const" class="w-full flex-1 min-h-[260px] rounded-lg bg-slate-950/90"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. NETWORK & CLI -->
+      <section id="ws-network" class="workspace flex-col p-4 gap-4 overflow-y-auto">
+        <div class="card p-4">
+          <div class="text-xs font-bold text-slate-300 uppercase tracking-wider mb-3">O'zbekiston Backbone & RAN Topologiyasi</div>
+          <div class="flex items-center justify-between gap-2 overflow-x-auto pb-2 min-w-[540px]">
+            <div id="net-pc" class="card p-3 w-28 text-center border-emerald-500/40 transition-all">
+              <div class="text-2xl">📱</div><div class="text-xs font-bold mt-1">UE-Vodiy</div><div class="mono text-[10px] text-emerald-300">MCC 434</div>
+            </div>
+            <div id="link-1" class="flex-1 h-1 bg-slate-700 rounded-full transition-all"></div>
+            <div id="net-sw" class="card p-3 w-28 text-center border-cyan-500/40 transition-all">
+              <div class="text-2xl">📡</div><div class="text-xs font-bold mt-1">gNodeB-UZ</div><div class="mono text-[10px] text-cyan-300">n78 / B3</div>
+            </div>
+            <div id="link-2" class="flex-1 h-1 bg-slate-700 rounded-full transition-all"></div>
+            <div id="net-rt" class="card p-3 w-28 text-center border-sky-500/40 transition-all">
+              <div class="text-2xl">🔀</div><div class="text-xs font-bold mt-1">TAS-IX Core</div><div class="mono text-[10px] text-sky-300">10.43.0.1</div>
+            </div>
+            <div id="link-3" class="flex-1 h-1 bg-slate-700 rounded-full transition-all"></div>
+            <div id="net-srv" class="card p-3 w-28 text-center border-indigo-500/40 transition-all">
+              <div class="text-2xl">🖥️</div><div class="text-xs font-bold mt-1">Uztelecom IX</div><div class="mono text-[10px] text-indigo-300">91.212.196.1</div>
+            </div>
+          </div>
+        </div>
+        <div class="flex-1 card overflow-hidden flex flex-col bg-[#050912] min-h-[260px]">
+          <div class="px-4 py-2 bg-slate-900/90 border-b border-slate-800 flex items-center justify-between text-[11px] mono text-slate-400">
+            <span>admin@UzTelecom-Core#</span>
+            <span>help | operators | ping | tracert | bands | show interface | clear</span>
+          </div>
+          <div id="cli-out" class="flex-1 p-4 overflow-y-auto mono text-xs text-emerald-300 space-y-1">
+            <div class="text-slate-400">TelecomVerse UZ CLI v8.8. Buyruqlar uchun 'help' yozing.</div>
+          </div>
+          <form onsubmit="runCLI(event)" class="flex border-t border-slate-800 bg-slate-950">
+            <span class="px-3 py-2.5 mono text-xs text-cyan-400">&gt;</span>
+            <input id="cli-in" type="text" placeholder="operators" autocomplete="off" class="flex-1 bg-transparent py-2.5 pr-4 mono text-xs text-white outline-none" />
+          </form>
+        </div>
+      </section>
+
+      <!-- 6. NOC -->
+      <section id="ws-noc" class="workspace flex-col p-4 gap-4 overflow-y-auto">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-white">📊 NOC Boshqaruv Markazi (O'zbekiston Tarmoqlari)</h2>
+            <p class="text-xs text-slate-400">Uzmobile, Ucell, Beeline, Mobiuz va Perfectum telemetriyasi</p>
+          </div>
+          <button onclick="injectFault()" class="pill-btn border-rose-500/50 text-rose-300 hover:bg-rose-500/20">
+            ⚠️ Simulyatsiya: Hujayra nosozligi
+          </button>
+        </div>
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="card p-3.5"><div class="text-[11px] text-slate-400">Faol Hujayralar</div><div id="noc-active" class="mono text-2xl font-extrabold text-emerald-400 mt-1">5 / 5</div></div>
+          <div class="card p-3.5"><div class="text-[11px] text-slate-400">O'tkazuvchanlik</div><div id="noc-tput" class="mono text-2xl font-extrabold text-cyan-300 mt-1">1400 Mbps</div></div>
+          <div class="card p-3.5"><div class="text-[11px] text-slate-400">Kechikish (Latency)</div><div id="noc-lat" class="mono text-2xl font-extrabold text-sky-300 mt-1">11.4 ms</div></div>
+          <div class="card p-3.5"><div class="text-[11px] text-slate-400">Paket Yo'qotish</div><div id="noc-loss" class="mono text-2xl font-extrabold text-amber-300 mt-1">0.08%</div></div>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div class="lg:col-span-2 card p-3.5">
+            <div class="text-xs font-semibold text-white mb-2">Real-vaqt Trafik Grafigi</div>
+            <canvas id="noc-chart" class="w-full h-48 rounded-xl bg-slate-950/90"></canvas>
+          </div>
+          <div class="card p-3.5 flex flex-col">
+            <div class="text-xs font-semibold text-white mb-2">Hodisalar Jurnali</div>
+            <div id="noc-logs" class="flex-1 max-h-48 overflow-y-auto mono text-[11px] space-y-1.5"></div>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3" id="noc-cards"></div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="glass px-4 py-2.5 rounded-xl text-xs font-semibold text-white border border-cyan-400/40 shadow-2xl"></div>
+
+  <script>
+    const UZ_OPERATORS = {
+      UZMOBILE: { code: '434-07', name: 'Uzmobile (Uztelecom)', color: '#0ea5e9', bands: '5G n78 / LTE B3, B7, B20 / GSM 900', tx: 44, freq: 3500 },
+      UCELL:    { code: '434-05', name: 'Ucell (Coscom)',       color: '#a855f7', bands: '5G n78 / LTE B3, B7, B20 / GSM 900', tx: 43, freq: 3500 },
+      BEELINE:  { code: '434-04', name: 'Beeline Uzbekistan',   color: '#facc15', bands: '5G n78 / LTE B1, B3, B7, B20',        tx: 43, freq: 2600 },
+      MOBIUZ:   { code: '434-02', name: 'Mobiuz (UMS)',         color: '#ef4444', bands: 'LTE B3, B7, B20 / UMTS 2100',         tx: 42, freq: 1800 },
+      PERFECTUM:{ code: '434-09', name: 'Perfectum',            color: '#10b981', bands: 'CDMA2000 / LTE B40 (TDD)',            tx: 40, freq: 2300 }
+    };
+
+    const state = {
+      author: 'Fattoxov Abdulloh',
+      operator: 'ALL',
+      workspace: 'campus',
+      sectorCount: 3,
+      mimoLayers: 4,
+      txPower: 43,
+      freqMHz: 3500,
+      gainDbi: 15,
+      towerHeight: 26,
+      env: 'urban',
+      layers: { waves: true, rays: true, heatmap: true, buildings: true },
+      autoOrbit: false,
+      uePos: { x: 24, z: 22 },
+      hmMode: 'RSSI',
+      polarization: 'linear',
+      towers: [
+        { id: 'UZM-01', op: 'UZMOBILE', name: 'Uzmobile 5G',   x: 0,   z: 0,   tx: 44, freq: 3500, active: true, color: '#0ea5e9' },
+        { id: 'UCL-02', op: 'UCELL',    name: 'Ucell 5G',      x: -36, z: -26, tx: 43, freq: 3500, active: true, color: '#a855f7' },
+        { id: 'BEE-03', op: 'BEELINE',  name: 'Beeline 4G/5G', x: 38,  z: -24, tx: 43, freq: 2600, active: true, color: '#facc15' },
+        { id: 'MOB-04', op: 'MOBIUZ',   name: 'Mobiuz LTE',    x: -34, z: 32,  tx: 42, freq: 1800, active: true, color: '#ef4444' },
+        { id: 'PRF-05', op: 'PERFECTUM',name: 'Perfectum TDD', x: 36,  z: 30,  tx: 40, freq: 2300, active: true, color: '#10b981' }
+      ],
+      nocTraffic: Array.from({ length: 60 }, () => 1250 + Math.random() * 200),
+      nocLogs: [{ t: new Date().toLocaleTimeString(), m: 'MCC 434 barcha 5 operator faol (Uzmobile, Ucell, Beeline, Mobiuz, Perfectum).', ok: true }]
+    };
+
+    function toast(msg, color = 'cyan') {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.className = `glass px-4 py-2.5 rounded-xl text-xs font-semibold shadow-2xl show border ${
+        color === 'rose' ? 'border-rose-400/60 text-rose-200' :
+        color === 'emerald' ? 'border-emerald-400/60 text-emerald-200' :
+        'border-cyan-400/60 text-cyan-100'
+      }`;
+      clearTimeout(window._tt);
+      window._tt = setTimeout(() => el.classList.remove('show'), 2500);
+    }
+
+    function switchWorkspace(id) {
+      state.workspace = id;
+      document.querySelectorAll('.workspace').forEach(w => w.classList.remove('active'));
+      document.getElementById(`ws-${id}`).classList.add('active');
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.ws === id));
+      if (id === 'heatmap') { renderHeatmap2D(); renderTowerList(); }
+      if (id === 'tablet') { drawPathLossChart(); drawPattern(); renderUzBandsTable(); }
+      if (id === 'noc') { renderNOC(); }
+    }
+
+    function toggleInspector() {
+      const el = document.getElementById('rf-inspector');
+      const btn = document.getElementById('btn-open-inspector');
+      const hidden = el.style.transform === 'translateX(120%)';
+      el.style.transform = hidden ? 'translateX(0)' : 'translateX(120%)';
+      btn.classList.toggle('hidden', hidden);
+    }
+
+    function calcPathLoss(distM, freqMHz, env) {
+      const d = Math.max(1, distM);
+      const fspl = 20 * Math.log10(d) + 20 * Math.log10(freqMHz) - 27.55;
+      const envAdd = env === 'urban' ? 14 : env === 'suburban' ? 7 : 0;
+      return fspl + envAdd;
+    }
+
+    function selectUzOperator(op) {
+      state.operator = op;
+      if (op !== 'ALL' && UZ_OPERATORS[op]) {
+        const info = UZ_OPERATORS[op];
+        state.txPower = info.tx;
+        state.freqMHz = info.freq;
+        document.getElementById('rf-tx').value = info.tx;
+        document.getElementById('rf-freq').value = String(info.freq);
+        toast(`${info.name} tanlandi (${info.code})`, 'emerald');
+      } else {
+        toast("Barcha O'zbekiston tarmoqlari (Multi-Carrier) faol", 'cyan');
+      }
+      onRFChange();
+      rebuildTowerSectors3D();
+      if (state.workspace === 'heatmap') { renderHeatmap2D(); renderTowerList(); }
+    }
+
+    function updateUELink() {
+      const activeTowers = state.towers.filter(t => t.active && (state.operator === 'ALL' || t.op === state.operator));
+      let bestOp = 'UZMOBILE 5G';
+      let bestRssi = -115;
+      let bestDist = 36;
+      let bestLoss = 90;
+
+      const scanHtml = Object.entries(UZ_OPERATORS).map(([key, info]) => {
+        const t = state.towers.find(x => x.op === key && x.active);
+        const dist = t ? Math.max(2, Math.hypot(state.uePos.x - t.x, state.uePos.z - t.z)) : 120;
+        const loss = calcPathLoss(dist, info.freq, state.env);
+        const rssi = t ? Math.max(-115, Math.min(-25, info.tx + state.gainDbi - loss)) : -115;
+        if (rssi > bestRssi) {
+          bestRssi = rssi;
+          bestOp = `${key} ${info.freq >= 3500 ? '5G' : '4G'}`;
+          bestDist = dist;
+          bestLoss = loss;
+        }
+        return `
+          <div class="flex items-center justify-between px-2 py-1 rounded bg-slate-900/80 border border-slate-800 text-[10px]">
+            <span class="flex items-center gap-1.5 font-semibold" style="color:${info.color}">
+              <span class="w-2 h-2 rounded-full" style="background:${info.color}"></span>${key}
+            </span>
+            <span class="mono text-slate-200">${rssi.toFixed(1)} dBm</span>
+          </div>
+        `;
+      }).join('');
+      document.getElementById('uz-scan-list').innerHTML = scanHtml;
+
+      const sinr = bestRssi > -114 ? Math.max(-5, Math.min(36, bestRssi + 94 + Math.log2(state.mimoLayers) * 2)) : -5;
+      const bw = state.freqMHz >= 28000 ? 400 : state.freqMHz >= 3500 ? 100 : 20;
+      const mimoBoost = 1 + Math.log2(state.mimoLayers) * 0.45;
+      const rate = activeTowers.length ? Math.round(bw * Math.log2(1 + Math.pow(10, Math.max(0, sinr) / 10)) * mimoBoost) : 0;
+
+      document.getElementById('ue-dist').textContent = `${bestDist.toFixed(1)} m`;
+      document.getElementById('ue-loss').textContent = `${bestLoss.toFixed(1)} dB`;
+      document.getElementById('ue-rssi').textContent = `${bestRssi.toFixed(1)} dBm`;
+      document.getElementById('ue-sinr').textContent = `${sinr.toFixed(0)} dB`;
+      document.getElementById('ue-rate').textContent = `${rate} Mbps`;
+      document.getElementById('ue-best-op').textContent = bestOp;
+
+      document.getElementById('kpi-top-rssi').textContent = `${bestRssi.toFixed(1)} dBm`;
+      document.getElementById('kpi-top-rate').textContent = `${rate} Mbps`;
+      const totalPanels = state.towers.length * state.sectorCount * 3;
+      document.getElementById('kpi-top-ant').textContent = String(totalPanels);
+      document.getElementById('sidebar-antennas').textContent = String(totalPanels);
+    }
+
+    function onRFChange() {
+      state.txPower = Number(document.getElementById('rf-tx').value);
+      state.freqMHz = Number(document.getElementById('rf-freq').value);
+      state.gainDbi = Number(document.getElementById('rf-gain').value);
+      state.towerHeight = Number(document.getElementById('rf-height').value);
+      state.env = document.getElementById('rf-env').value;
+      state.mimoLayers = Number(document.getElementById('rf-mimo').value);
+
+      document.getElementById('rf-lbl-tx').textContent = `${state.txPower} dBm`;
+      document.getElementById('rf-lbl-freq').textContent = `${state.freqMHz} MHz`;
+      document.getElementById('rf-lbl-gain').textContent = `${state.gainDbi} dBi`;
+      document.getElementById('rf-lbl-height').textContent = `${state.towerHeight} m`;
+      document.getElementById('rf-lbl-mimo').textContent = `${state.mimoLayers}x${state.mimoLayers} MIMO`;
+      document.getElementById('rf-lbl-lambda').textContent = `${(29979.2458 / state.freqMHz).toFixed(2)} cm`;
+      document.getElementById('rf-lbl-eirp').textContent = `${state.txPower + state.gainDbi} dBm`;
+      updateUELink();
+      if (state.workspace === 'tablet') drawPathLossChart();
+    }
+
+    function onAntennaCountChange() {
+      state.sectorCount = Number(document.getElementById('rf-antcount').value);
+      document.getElementById('rf-lbl-antcount').textContent = `${state.sectorCount} sektor (${state.sectorCount * 3} panel)`;
+      rebuildTowerSectors3D();
+      updateUELink();
+    }
+
+    // 3D SCENE
+    let scene, camera, renderer, controls, waveRings = [], rayLines = [], cars = [], beaconMesh, buildingsGroup, heatmapPlane, ueMarker, antennaGroup3D, uzTowersGroup3D;
+
+    function makeWindowTexture(rows, cols, baseColor, glowColor) {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 512;
+      const ctx = c.getContext('2d'); ctx.fillStyle = baseColor; ctx.fillRect(0, 0, c.width, c.height);
+      const pw = c.width / cols, ph = c.height / rows;
+      for (let r = 0; r < rows; r++) {
+        for (let col = 0; col < cols; col++) {
+          const lit = Math.random() > 0.35;
+          ctx.fillStyle = lit ? glowColor : '#0b1222';
+          ctx.globalAlpha = lit ? 0.45 + Math.random() * 0.5 : 0.9;
+          ctx.fillRect(col * pw + 4, r * ph + 4, pw - 8, ph - 8);
+        }
+      }
+      ctx.globalAlpha = 1;
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping;
+      return tex;
+    }
+
+    function makeHeatmapTexture() {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      const g = ctx.createRadialGradient(128, 128, 4, 128, 128, 128);
+      g.addColorStop(0.0, 'rgba(34,211,238,0.58)');
+      g.addColorStop(0.28, 'rgba(52,211,153,0.42)');
+      g.addColorStop(0.55, 'rgba(251,191,36,0.28)');
+      g.addColorStop(0.85, 'rgba(251,113,133,0.16)');
+      g.addColorStop(1.0, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, 256, 256);
+      return new THREE.CanvasTexture(c);
+    }
+
+    function rebuildTowerSectors3D() {
+      if (!scene) return;
+      if (antennaGroup3D) scene.remove(antennaGroup3D);
+      antennaGroup3D = new THREE.Group();
+      const count = state.sectorCount;
+      for (let i = 0; i < count; i++) {
+        const rad = (i * (360 / count)) * Math.PI / 180;
+        const ringY = 23 + (i % 3) * 2.2;
+        const g = new THREE.Group();
+        const panel = new THREE.Mesh(new THREE.BoxGeometry(0.75, 3.0, 0.32), new THREE.MeshStandardMaterial({ color: '#e2e8f0' }));
+        const strip = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.7, 0.38), new THREE.MeshBasicMaterial({ color: '#22d3ee' }));
+        g.add(panel, strip);
+        g.position.set(Math.sin(rad) * 2.2, ringY, Math.cos(rad) * 2.2);
+        g.rotation.y = rad;
+        antennaGroup3D.add(g);
+      }
+      scene.add(antennaGroup3D);
+      if (uzTowersGroup3D) spawnUzOperatorTowers();
+    }
+
+    function spawnUzOperatorTowers() {
+      if (!scene) return;
+      if (uzTowersGroup3D) scene.remove(uzTowersGroup3D);
+      uzTowersGroup3D = new THREE.Group();
+      const extraRelays = [
+        { x: -16, z: 54, color: '#38bdf8' },
+        { x: 54,  z: 6,  color: '#34d399' },
+        { x: -58, z: -42, color: '#a855f7' },
+        { x: 56,  z: -44, color: '#facc15' }
+      ];
+      const allNodes = [...state.towers.slice(1), ...extraRelays];
+      allNodes.forEach((t, idx) => {
+        const g = new THREE.Group();
+        const h = 21 + (idx % 3) * 4;
+        const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.62, h, 8), new THREE.MeshStandardMaterial({ color: '#cbd5e1', metalness: 0.78, roughness: 0.25 }));
+        mast.position.y = h / 2;
+        const collar = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 0.4, 12), new THREE.MeshStandardMaterial({ color: '#475569', metalness: 0.6 }));
+        collar.position.y = h - 1.5;
+        const top = new THREE.Mesh(new THREE.SphereGeometry(0.85, 12, 12), new THREE.MeshBasicMaterial({ color: t.color || '#22d3ee' }));
+        top.position.y = h + 1.2;
+        g.add(mast, collar, top);
+        const panelsPerTower = Math.max(3, state.sectorCount);
+        for (let s = 0; s < panelsPerTower; s++) {
+          const rad = (s * (360 / panelsPerTower)) * Math.PI / 180;
+          const p = new THREE.Mesh(new THREE.BoxGeometry(0.65, 2.5, 0.28), new THREE.MeshStandardMaterial({ color: '#e2e8f0' }));
+          const led = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.1, 0.34), new THREE.MeshBasicMaterial({ color: t.color || '#22d3ee' }));
+          const antHolder = new THREE.Group();
+          antHolder.add(p, led);
+          antHolder.position.set(Math.sin(rad) * 1.65, h - 2.2 - (s % 2) * 1.6, Math.cos(rad) * 1.65);
+          antHolder.rotation.y = rad;
+          g.add(antHolder);
+        }
+        const dish = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.2, 0.45, 14), new THREE.MeshStandardMaterial({ color: '#f8fafc', metalness: 0.4 }));
+        dish.rotation.x = Math.PI / 2;
+        dish.position.set(1.2, h - 5.2, 0.4);
+        g.add(dish);
+        g.position.set(t.x, 0, t.z);
+        uzTowersGroup3D.add(g);
+      });
+      scene.add(uzTowersGroup3D);
+      toast("Barcha minoralarga antennalar o'rnatildi va qo'shimcha relay minoralar qo'shildi!", 'emerald');
+    }
+
+    function addAntennaArray3D() {
+      state.sectorCount = Math.min(12, state.sectorCount + 3);
+      document.getElementById('rf-antcount').value = state.sectorCount;
+      onAntennaCountChange();
+      toast(`Antenna massivi kengaytirildi: ${state.sectorCount} sektor!`, 'cyan');
+    }
+
+    function init3DCampus() {
+      const container = document.getElementById('campus-viewport');
+      if (typeof THREE === 'undefined') return;
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color('#070c18');
+      scene.fog = new THREE.FogExp2('#070c18', 0.005);
+      camera = new THREE.PerspectiveCamera(48, container.clientWidth / container.clientHeight, 0.5, 600);
+      camera.position.set(65, 44, 72);
+      renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setSize(container.clientWidth, container.clientHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+      container.innerHTML = '';
+      container.appendChild(renderer.domElement);
+      if (THREE.OrbitControls) {
+        controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true; controls.dampingFactor = 0.06;
+        controls.maxPolarAngle = Math.PI / 2 - 0.04;
+        controls.target.set(0, 10, 0);
+      }
+      scene.add(new THREE.AmbientLight('#94a3b8', 0.45));
+      scene.add(new THREE.HemisphereLight('#38bdf8', '#0f172a', 0.55));
+      const dir = new THREE.DirectionalLight('#e0f2fe', 0.9);
+      dir.position.set(55, 90, 45); dir.castShadow = true; scene.add(dir);
+
+      const ground = new THREE.Mesh(new THREE.PlaneGeometry(240, 240), new THREE.MeshStandardMaterial({ color: '#0c1624', roughness: 0.92 }));
+      ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+      const grid = new THREE.GridHelper(240, 48, '#1e3a5f', '#102036'); grid.position.y = 0.04; scene.add(grid);
+
+      heatmapPlane = new THREE.Mesh(new THREE.PlaneGeometry(130, 130), new THREE.MeshBasicMaterial({ map: makeHeatmapTexture(), transparent: true, depthWrite: false }));
+      heatmapPlane.rotation.x = -Math.PI / 2; heatmapPlane.position.y = 0.12; scene.add(heatmapPlane);
+
+      const roadMat = new THREE.MeshStandardMaterial({ color: '#1b2434', roughness: 0.95 });
+      const roadX = new THREE.Mesh(new THREE.PlaneGeometry(200, 11), roadMat); roadX.rotation.x = -Math.PI / 2; roadX.position.set(0, 0.08, 16); scene.add(roadX);
+      const roadZ = new THREE.Mesh(new THREE.PlaneGeometry(11, 200), roadMat); roadZ.rotation.x = -Math.PI / 2; roadZ.position.set(16, 0.08, 0); scene.add(roadZ);
+
+      buildingsGroup = new THREE.Group();
+      const bSpecs = [
+        { x: -24, z: -22, w: 16, h: 32, d: 14, base: '#0f1f38', glow: '#38bdf8' },
+        { x: -28, z: 38,  w: 20, h: 17, d: 12, base: '#162038', glow: '#fbbf24' },
+        { x: 42,  z: -24, w: 18, h: 16, d: 15, base: '#0f2930', glow: '#34d399' },
+        { x: 42,  z: 40,  w: 16, h: 14, d: 14, base: '#1c1936', glow: '#818cf8' },
+        { x: -58, z: -12, w: 14, h: 22, d: 16, base: '#122038', glow: '#22d3ee' },
+        { x: -56, z: 34,  w: 15, h: 13, d: 14, base: '#182236', glow: '#f59e0b' },
+        { x: 4,   z: -46, w: 22, h: 26, d: 12, base: '#0e1d34', glow: '#38bdf8' },
+        { x: -26, z: -50, w: 16, h: 19, d: 13, base: '#17233a', glow: '#a855f7' },
+        { x: 38,  z: -50, w: 18, h: 21, d: 13, base: '#102533', glow: '#10b981' },
+        { x: 64,  z: -8,  w: 13, h: 24, d: 15, base: '#131f37', glow: '#0ea5e9' },
+        { x: 64,  z: 36,  w: 14, h: 15, d: 14, base: '#1c1a34', glow: '#fb7185' },
+        { x: -6,  z: 48,  w: 18, h: 12, d: 11, base: '#152238', glow: '#34d399' },
+        { x: -78, z: 6,   w: 12, h: 18, d: 14, base: '#101c30', glow: '#38bdf8' },
+        { x: 80,  z: 14,  w: 12, h: 20, d: 14, base: '#122036', glow: '#facc15' }
+      ];
+      bSpecs.forEach(b => {
+        const tex = makeWindowTexture(Math.max(4, Math.round(b.h / 2.2)), 6, b.base, b.glow);
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(b.w, b.h, b.d), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.35, metalness: 0.55 }));
+        mesh.position.set(b.x, b.h / 2, b.z); buildingsGroup.add(mesh);
+        const trim = new THREE.Mesh(new THREE.BoxGeometry(b.w + 0.35, 0.35, b.d + 0.35), new THREE.MeshBasicMaterial({ color: b.glow }));
+        trim.position.set(b.x, b.h + 0.18, b.z); buildingsGroup.add(trim);
+      });
+      scene.add(buildingsGroup);
+
+      const towerMat = new THREE.MeshStandardMaterial({ color: '#cbd5e1', metalness: 0.8, roughness: 0.25 });
+      [[-1.6,-1.6],[1.6,-1.6],[1.6,1.6],[-1.6,1.6]].forEach(([ox, oz]) => {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.24, 28, 6), towerMat);
+        leg.position.set(ox * 0.65, 14, oz * 0.65); scene.add(leg);
+      });
+      beaconMesh = new THREE.Mesh(new THREE.SphereGeometry(0.55, 12, 12), new THREE.MeshBasicMaterial({ color: '#fb7185' }));
+      beaconMesh.position.set(0, 32.1, 0); scene.add(beaconMesh);
+
+      rebuildTowerSectors3D();
+      spawnUzOperatorTowers();
+
+      for (let i = 0; i < 4; i++) {
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(2.5, 0.18, 8, 64), new THREE.MeshBasicMaterial({ color: '#22d3ee', transparent: true, opacity: 0.7 }));
+        ring.rotation.x = Math.PI / 2; ring.position.set(0, 24, 0); ring.userData = { phase: i / 4 };
+        scene.add(ring); waveRings.push(ring);
+      }
+
+      const carColors = ['#38bdf8', '#fbbf24', '#34d399', '#fb7185', '#a855f7', '#f97316', '#e2e8f0', '#22d3ee'];
+      const carConfigs = [
+        { axis: 'x', pos: -72, lane: 18.2, dir: 1, speed: 0.34 },
+        { axis: 'x', pos: -10, lane: 18.2, dir: 1, speed: 0.28 },
+        { axis: 'x', pos: 64,  lane: 13.8, dir: -1, speed: 0.31 },
+        { axis: 'x', pos: 4,   lane: 13.8, dir: -1, speed: 0.26 },
+        { axis: 'z', pos: -68, lane: 18.2, dir: 1, speed: 0.30 },
+        { axis: 'z', pos: 12,  lane: 18.2, dir: 1, speed: 0.25 },
+        { axis: 'z', pos: 68,  lane: 13.8, dir: -1, speed: 0.33 },
+        { axis: 'z', pos: -14, lane: 13.8, dir: -1, speed: 0.29 }
+      ];
+      carConfigs.forEach((cfg, i) => {
+        const carGroup = new THREE.Group();
+        const body = new THREE.Mesh(new THREE.BoxGeometry(cfg.axis === 'x' ? 3.1 : 1.7, 1.0, cfg.axis === 'x' ? 1.7 : 3.1), new THREE.MeshStandardMaterial({ color: carColors[i % carColors.length], roughness: 0.35, metalness: 0.4 }));
+        body.position.y = 0.72;
+        const cabin = new THREE.Mesh(new THREE.BoxGeometry(cfg.axis === 'x' ? 1.7 : 1.35, 0.65, cfg.axis === 'x' ? 1.35 : 1.7), new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.15, metalness: 0.8 }));
+        cabin.position.y = 1.42;
+        carGroup.add(body, cabin);
+        if (cfg.axis === 'x') carGroup.position.set(cfg.pos, 0, cfg.lane);
+        else carGroup.position.set(cfg.lane, 0, cfg.pos);
+        carGroup.userData = { ...cfg };
+        scene.add(carGroup);
+        cars.push(carGroup);
+        if (i < 4) {
+          const rayLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 25.5, 0), carGroup.position.clone()]), new THREE.LineBasicMaterial({ color: '#22d3ee', transparent: true, opacity: 0.45 }));
+          scene.add(rayLine); rayLines.push({ line: rayLine, target: carGroup, yOff: 1.2 });
+        }
+      });
+
+      window.pedestrians = [];
+      const shirtColors = ['#22d3ee', '#34d399', '#fbbf24', '#fb7185', '#c084fc', '#f472b6', '#60a5fa', '#f97316'];
+      for (let p = 0; p < 22; p++) {
+        const person = new THREE.Group();
+        const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 1.05, 8), new THREE.MeshStandardMaterial({ color: shirtColors[p % shirtColors.length] }));
+        torso.position.y = 0.95;
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 8), new THREE.MeshStandardMaterial({ color: '#fde68a' }));
+        head.position.y = 1.65;
+        person.add(torso, head);
+        const alongX = p % 2 === 0;
+        const sidewalk = (p % 4 < 2) ? 9.4 : 22.8;
+        const startCoord = -65 + (p * 7) % 130;
+        if (alongX) person.position.set(startCoord, 0, sidewalk);
+        else person.position.set(sidewalk, 0, startCoord);
+        person.userData = { alongX, dir: (p % 3 === 0) ? -1 : 1, speed: 0.055 + (p % 4) * 0.015, phase: p * 0.7 };
+        scene.add(person);
+        window.pedestrians.push(person);
+      }
+
+      ueMarker = new THREE.Group();
+      const ueBase = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.2, 0.4, 16), new THREE.MeshBasicMaterial({ color: '#34d399' }));
+      const uePin = new THREE.Mesh(new THREE.OctahedronGeometry(1.1), new THREE.MeshBasicMaterial({ color: '#22d3ee' }));
+      uePin.position.y = 2.6; ueMarker.add(ueBase, uePin);
+      ueMarker.position.set(state.uePos.x, 0.2, state.uePos.z); scene.add(ueMarker);
+
+      const ueRay = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 25.5, 0), new THREE.Vector3(state.uePos.x, 2.6, state.uePos.z)]), new THREE.LineBasicMaterial({ color: '#34d399', transparent: true, opacity: 0.8 }));
+      scene.add(ueRay); rayLines.push({ line: ueRay, target: ueMarker, yOff: 2.6 });
+
+      // Controllable Person (Jonli Odam) with glowing phone
+      window.playerPerson = new THREE.Group();
+      const pTorso = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.36, 1.25, 10), new THREE.MeshStandardMaterial({ color: '#38bdf8', emissive: '#0284c7', emissiveIntensity: 0.35 }));
+      pTorso.position.y = 1.05;
+      const pHead = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 10), new THREE.MeshStandardMaterial({ color: '#fde68a' }));
+      pHead.position.y = 1.92;
+      const pPhone = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.36, 0.06), new THREE.MeshBasicMaterial({ color: '#22d3ee' }));
+      pPhone.position.set(0.45, 1.25, 0.25);
+      const pRing = new THREE.Mesh(new THREE.RingGeometry(0.75, 1.05, 24), new THREE.MeshBasicMaterial({ color: '#22d3ee', side: THREE.DoubleSide, transparent: true, opacity: 0.7 }));
+      pRing.rotation.x = -Math.PI / 2; pRing.position.y = 0.08;
+      window.playerPerson.add(pTorso, pHead, pPhone, pRing);
+      window.playerPerson.position.set(-18, 0, 18);
+      scene.add(window.playerPerson);
+
+      // Recipient people (highlighted with amber phone beacons)
+      window.recipientIndices = [0, 3, 7, 11];
+      window.recipientRings = [];
+      window.recipientIndices.forEach((idx, rIdx) => {
+        const person = window.pedestrians && window.pedestrians[idx];
+        if (!person) return;
+        const phone = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.36, 0.06), new THREE.MeshBasicMaterial({ color: '#fbbf24' }));
+        phone.position.set(-0.45, 1.25, 0.22);
+        person.add(phone);
+        const ring = new THREE.Mesh(new THREE.RingGeometry(0.75, 1.05, 24), new THREE.MeshBasicMaterial({ color: '#fbbf24', side: THREE.DoubleSide, transparent: true, opacity: rIdx === 0 ? 0.85 : 0.35 }));
+        ring.rotation.x = -Math.PI / 2; ring.position.y = 0.08;
+        person.add(ring);
+        window.recipientRings.push(ring);
+      });
+
+      // Data Transfer Beams: Sender -> Tower -> Recipient
+      const beamMat1 = new THREE.LineBasicMaterial({ color: '#22d3ee', transparent: true, opacity: 0.9 });
+      const beamMat2 = new THREE.LineBasicMaterial({ color: '#fbbf24', transparent: true, opacity: 0.9 });
+      window.txBeamUp = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), beamMat1);
+      window.txBeamDown = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), beamMat2);
+      scene.add(window.txBeamUp, window.txBeamDown);
+
+      // Animated data packets traveling along the path
+      window.txPackets = [];
+      for (let k = 0; k < 10; k++) {
+        const pkt = new THREE.Mesh(new THREE.SphereGeometry(0.35, 10, 10), new THREE.MeshBasicMaterial({ color: k < 5 ? '#34d399' : '#fbbf24' }));
+        pkt.userData = { t: k / 10, leg: k < 5 ? 0 : 1 };
+        scene.add(pkt);
+        window.txPackets.push(pkt);
+      }
+
+      const raycaster = new THREE.Raycaster(), mouse = new THREE.Vector2();
+      renderer.domElement.addEventListener('pointerdown', e => {
+        if (e.button !== 0) return;
+        const rect = renderer.domElement.getBoundingClientRect();
+        mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(mouse, camera);
+        const hits = raycaster.intersectObjects([ground, ...buildingsGroup.children]);
+        if (hits.length > 0) {
+          const p = hits[0].point;
+          state.uePos.x = Math.max(-70, Math.min(70, p.x));
+          state.uePos.z = Math.max(-70, Math.min(70, p.z));
+          ueMarker.position.set(state.uePos.x, 0.2, state.uePos.z);
+          updateUELink();
+        }
+      });
+
+      new ResizeObserver(() => {
+        if (!container.clientWidth || !container.clientHeight) return;
+        camera.aspect = container.clientWidth / container.clientHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(container.clientWidth, container.clientHeight);
+      }).observe(container);
+    }
+
+    function setCamPreset(preset) {
+      ['overview', 'tower', 'top'].forEach(p => document.getElementById(`cam-${p}`).classList.toggle('active', p === preset));
+      if (!camera || !controls) return;
+      if (preset === 'overview') { camera.position.set(65, 44, 72); controls.target.set(0, 10, 0); }
+      else if (preset === 'tower') { camera.position.set(16, 28, 18); controls.target.set(0, 24, 0); }
+      else if (preset === 'top') { camera.position.set(0, 125, 0.1); controls.target.set(0, 0, 0); }
+      controls.update();
+    }
+    function toggleAutoOrbit() { state.autoOrbit = !state.autoOrbit; document.getElementById('cam-auto').classList.toggle('active', state.autoOrbit); if (controls) controls.autoRotate = state.autoOrbit; }
+    function toggle3DLayer(name) {
+      state.layers[name] = !state.layers[name]; document.getElementById(`lyr-${name}`).classList.toggle('active', state.layers[name]);
+      if (name === 'waves') waveRings.forEach(w => w.visible = state.layers.waves);
+      if (name === 'rays') rayLines.forEach(r => r.line.visible = state.layers.rays);
+      if (name === 'heatmap' && heatmapPlane) heatmapPlane.visible = state.layers.heatmap;
+      if (name === 'buildings' && buildingsGroup) buildingsGroup.visible = state.layers.buildings;
+    }
+
+    // 2D HEATMAP
+    let draggingTowerIdx = -1;
+    function initHeatmap2D() {
+      const c = document.getElementById('hm-canvas');
+      const getCoords = e => { const r = c.getBoundingClientRect(); return { wx: ((e.clientX - r.left) / r.width) * 140 - 70, wz: ((e.clientY - r.top) / r.height) * 120 - 60 }; };
+      c.addEventListener('pointerdown', e => {
+        const { wx, wz } = getCoords(e);
+        const idx = state.towers.findIndex(t => Math.hypot(t.x - wx, t.z - wz) < 8);
+        if (idx >= 0) draggingTowerIdx = idx;
+        else {
+          let best = -115;
+          state.towers.forEach(t => {
+            if (!t.active || (state.operator !== 'ALL' && t.op !== state.operator)) return;
+            best = Math.max(best, t.tx + state.gainDbi - calcPathLoss(Math.hypot(wx - t.x, wz - t.z), t.freq, state.env));
+          });
+          document.getElementById('hm-probe').textContent = `x:${wx.toFixed(0)}m z:${wz.toFixed(0)}m | RSSI: ${best.toFixed(1)} dBm`;
+        }
+      });
+      c.addEventListener('pointermove', e => {
+        if (draggingTowerIdx < 0) return;
+        const { wx, wz } = getCoords(e);
+        state.towers[draggingTowerIdx].x = Math.max(-65, Math.min(65, wx));
+        state.towers[draggingTowerIdx].z = Math.max(-55, Math.min(55, wz));
+        renderHeatmap2D();
+      });
+      window.addEventListener('pointerup', () => draggingTowerIdx = -1);
+    }
+
+    function addExtraTower() {
+      if (state.towers.length >= 8) { toast("Maksimum 8 ta minora!", 'rose'); return; }
+      const keys = Object.keys(UZ_OPERATORS);
+      const op = keys[state.towers.length % keys.length];
+      const info = UZ_OPERATORS[op];
+      state.towers.push({ id: `${op.slice(0,3)}-0${state.towers.length+1}`, op, name: `${op} Node`, x: -20 + state.towers.length * 8, z: 12, tx: info.tx, freq: info.freq, active: true, color: info.color });
+      renderHeatmap2D(); renderTowerList(); updateUELink();
+      toast(`${info.name} qo'shimcha minorasi qo'shildi!`, 'emerald');
+    }
+
+    function toggleHeatmapMode() { state.hmMode = state.hmMode === 'RSSI' ? 'SINR' : 'RSSI'; document.getElementById('btn-hm-mode').textContent = `Rejim: ${state.hmMode}`; renderHeatmap2D(); }
+
+    function renderHeatmap2D() {
+      const c = document.getElementById('hm-canvas'); if (!c) return;
+      const ctx = c.getContext('2d'), w = c.width = 320, h = c.height = 240, img = ctx.createImageData(w, h);
+      const activeTowers = state.towers.filter(t => t.active && (state.operator === 'ALL' || t.op === state.operator));
+      for (let py = 0; py < h; py++) {
+        for (let px = 0; px < w; px++) {
+          const wx = (px / w) * 140 - 70, wz = (py / h) * 120 - 60;
+          let max = -115, sum = 0;
+          activeTowers.forEach(t => {
+            const r = t.tx + state.gainDbi - calcPathLoss(Math.hypot(wx - t.x, wz - t.z), t.freq, state.env);
+            if (r > max) max = r; sum += Math.pow(10, r / 10);
+          });
+          const val = state.hmMode === 'RSSI' ? (max + 110) / 80 : (max - 10 * Math.log10(Math.max(1e-12, sum - Math.pow(10, max / 10) + 1e-10)) + 5) / 35;
+          const t = Math.max(0, Math.min(1, val)), i = (py * w + px) * 4;
+          img.data[i] = Math.round(t < 0.5 ? 220 * t * 2 : 220 - (t - 0.5) * 2 * 180);
+          img.data[i+1] = Math.round(t < 0.5 ? 40 + t * 2 * 120 : 160 + (t - 0.5) * 2 * 70);
+          img.data[i+2] = Math.round(80 + t * 150); img.data[i+3] = 255;
+        }
+      }
+      ctx.putImageData(img, 0, 0);
+      activeTowers.forEach(t => {
+        const sx = ((t.x + 70) / 140) * w, sy = ((t.z + 60) / 120) * h;
+        ctx.fillStyle = t.color; ctx.beginPath(); ctx.arc(sx, sy, 6, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 9px Inter'; ctx.fillText(t.id, sx + 8, sy + 3);
+      });
+    }
+
+    function renderTowerList() {
+      document.getElementById('hm-tower-list').innerHTML = `<div class="text-xs font-bold text-white uppercase">UZ Baza Stansiyalar</div>` +
+        state.towers.map(t => `
+          <div class="p-2.5 rounded-xl bg-slate-900/70 border border-slate-800 space-y-1 text-xs">
+            <div class="flex items-center justify-between">
+              <span class="font-bold" style="color:${t.color}">${t.id} · ${t.name}</span>
+              <span class="w-2 h-2 rounded-full ${t.active ? 'bg-emerald-400' : 'bg-rose-500'}"></span>
+            </div>
+            <div class="mono text-[10px] text-slate-400">${t.tx} dBm | ${t.freq} MHz | (${t.x.toFixed(0)}, ${t.z.toFixed(0)})</div>
+          </div>
+        `).join('');
+    }
+
+    function renderUzBandsTable() {
+      document.getElementById('uz-bands-table').innerHTML = Object.entries(UZ_OPERATORS).map(([k, v]) => `
+        <div class="p-2 rounded-lg bg-slate-900/80 border border-slate-800 flex items-center justify-between">
+          <div>
+            <div class="font-bold" style="color:${v.color}">${v.name} <span class="mono text-[10px] text-slate-400">(${v.code})</span></div>
+            <div class="text-[10px] text-slate-400">${v.bands}</div>
+          </div>
+          <span class="mono text-[10px] text-cyan-300">${v.freq} MHz</span>
+        </div>
+      `).join('');
+    }
+
+    function drawPathLossChart() {
+      const c = document.getElementById('chart-pathloss'); if (!c) return;
+      const ctx = c.getContext('2d'), w = c.width = c.clientWidth || 440, h = c.height = c.clientHeight || 220;
+      ctx.fillStyle = '#020617'; ctx.fillRect(0, 0, w, h);
+      [['open','#34d399'],['suburban','#22d3ee'],['urban','#fbbf24']].forEach(([env, color]) => {
+        ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.beginPath();
+        for (let i = 0; i <= 50; i++) {
+          const loss = calcPathLoss(10 + i * 20, state.freqMHz, env);
+          const x = 35 + (i / 50) * (w - 50), y = h - 25 - ((loss - 40) / 90) * (h - 45);
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      });
+    }
+    function setPol(p) { state.polarization = p; document.querySelectorAll('.pol-btn').forEach(b => b.classList.toggle('active', b.dataset.pol === p)); }
+    function drawEHS(t) {
+      const c = document.getElementById('chart-ehs'); if (!c) return;
+      const ctx = c.getContext('2d'), w = c.width = c.clientWidth || 440, h = c.height = c.clientHeight || 220, cy = h / 2;
+      ctx.fillStyle = '#020617'; ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = '#34d399'; ctx.beginPath(); ctx.moveTo(20, cy); ctx.lineTo(w - 20, cy); ctx.stroke();
+      for (let x = 30; x < w - 30; x += 12) {
+        const ph = x * 0.045 - t * 3, ey = Math.sin(ph) * 65;
+        const hx = state.polarization === 'linear' ? Math.sin(ph) * 28 : Math.cos(ph) * (state.polarization === 'circular' ? 50 : 25);
+        ctx.strokeStyle = '#22d3ee'; ctx.beginPath(); ctx.moveTo(x, cy); ctx.lineTo(x, cy - ey); ctx.stroke();
+        ctx.strokeStyle = '#fb7185'; ctx.beginPath(); ctx.moveTo(x, cy); ctx.lineTo(x + hx * 0.5, cy + hx * 0.5); ctx.stroke();
+      }
+    }
+    function drawPattern() {
+      const c = document.getElementById('chart-pattern'); if (!c) return;
+      const ctx = c.getContext('2d'), w = c.width = c.clientWidth || 440, h = c.height = c.clientHeight || 220, cx = w / 2, cy = h / 2, R = Math.min(w, h) * 0.38;
+      const type = document.getElementById('ant-pattern-type').value;
+      ctx.fillStyle = '#020617'; ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = 'rgba(148,163,184,0.2)'; [0.33, 0.66, 1].forEach(f => { ctx.beginPath(); ctx.arc(cx, cy, R * f, 0, Math.PI * 2); ctx.stroke(); });
+      ctx.strokeStyle = '#38bdf8'; ctx.fillStyle = 'rgba(56,189,248,0.2)'; ctx.lineWidth = 2; ctx.beginPath();
+      for (let a = 0; a <= Math.PI * 2 + 0.05; a += 0.04) {
+        let g = 1;
+        if (type === 'dipole') g = Math.abs(Math.sin(a));
+        else if (type === 'sector') g = Math.max(0.15, Math.pow(Math.max(0, Math.cos(a)), 2));
+        else if (type === 'yagi') g = Math.max(0.08, Math.pow(Math.max(0, Math.cos(a)), 6));
+        const x = cx + Math.cos(a) * R * g, y = cy + Math.sin(a) * R * g;
+        if (a === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+
+    function drawSignals(t) {
+      const mod = document.getElementById('sig-mod').value, snr = Number(document.getElementById('sig-snr').value), noise = Math.max(0, (40 - snr) * 0.015);
+      const sc = document.getElementById('sig-scope');
+      if (sc) {
+        const ctx = sc.getContext('2d'), w = sc.width = sc.clientWidth || 520, h = sc.height = sc.clientHeight || 170;
+        ctx.fillStyle = '#020617'; ctx.fillRect(0, 0, w, h); ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 2; ctx.beginPath();
+        for (let x = 0; x < w; x++) {
+          const ph = x * 0.04 + t * 4;
+          const v = mod === 'AM' ? Math.sin(ph * 3) * (1 + 0.5 * Math.sin(ph * 0.5)) * 0.55 : mod === 'FM' ? Math.sin(ph * 2.5 + 2 * Math.sin(ph * 0.6)) * 0.7 : Math.sin(ph * 2) * 0.65;
+          const y = h / 2 - (v + (Math.random() - 0.5) * noise * 4) * (h * 0.36);
+          if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+      const ff = document.getElementById('sig-fft');
+      if (ff) {
+        const ctx = ff.getContext('2d'), w = ff.width = ff.clientWidth || 520, h = ff.height = ff.clientHeight || 170;
+        ctx.fillStyle = '#020617'; ctx.fillRect(0, 0, w, h); ctx.fillStyle = '#34d399';
+        for (let i = 0; i < 48; i++) {
+          const mag = Math.exp(-Math.pow(i - 24, 2) / 18) * 0.8 + Math.random() * (0.08 + noise * 2);
+          const bh = Math.min(h - 10, mag * h);
+          ctx.fillRect((i / 48) * w + 2, h - bh, w / 48 - 4, bh);
+        }
+      }
+      const co = document.getElementById('sig-const');
+      if (co) {
+        const ctx = co.getContext('2d'), w = co.width = co.clientWidth || 280, h = co.height = co.clientHeight || 260;
+        ctx.fillStyle = '#020617'; ctx.fillRect(0, 0, w, h); ctx.strokeStyle = 'rgba(148,163,184,0.25)';
+        ctx.beginPath(); ctx.moveTo(0, h/2); ctx.lineTo(w, h/2); ctx.moveTo(w/2, 0); ctx.lineTo(w/2, h); ctx.stroke();
+        const pts = mod === 'QPSK' ? [-0.5, 0.5] : [-0.75, -0.25, 0.25, 0.75];
+        ctx.fillStyle = '#818cf8';
+        pts.forEach(ix => pts.forEach(iy => {
+          for (let k = 0; k < 6; k++) {
+            ctx.beginPath(); ctx.arc(w/2 + (ix + (Math.random()-0.5)*noise*1.8) * (w * 0.38), h/2 + (iy + (Math.random()-0.5)*noise*1.8) * (h * 0.38), 2.5, 0, Math.PI * 2); ctx.fill();
+          }
+        }));
+      }
+    }
+
+    let actx = null, osc = null, playing = false;
+    function toggleAudio() {
+      const btn = document.getElementById('btn-audio');
+      if (!playing) {
+        actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+        osc = actx.createOscillator(); const g = actx.createGain(); g.gain.value = 0.06;
+        osc.frequency.value = 520; osc.connect(g); g.connect(actx.destination); osc.start();
+        playing = true; btn.textContent = '⏹️ Stop';
+      } else { if (osc) osc.stop(); playing = false; btn.textContent = '🔊 Tone'; }
+    }
+
+    function runCLI(e) {
+      e.preventDefault();
+      const inp = document.getElementById('cli-in'), cmd = inp.value.trim().toLowerCase(); inp.value = '';
+      if (!cmd) return;
+      const out = document.getElementById('cli-out');
+      const add = (txt, cls = 'text-emerald-300') => { const d = document.createElement('div'); d.className = cls; d.textContent = txt; out.appendChild(d); out.scrollTop = out.scrollHeight; };
+      add(`UZCore# ${cmd}`, 'text-cyan-300');
+      if (cmd === 'help') add('help | operators | bands | ping | tracert | show interface | clear', 'text-slate-300');
+      else if (cmd === 'clear') out.innerHTML = '';
+      else if (cmd === 'operators') Object.entries(UZ_OPERATORS).forEach(([k, v]) => add(`${k.padEnd(10)} MCC-MNC: ${v.code}  ${v.name}`));
+      else if (cmd === 'bands') Object.entries(UZ_OPERATORS).forEach(([k, v]) => add(`${k.padEnd(10)} -> ${v.bands}`));
+      else if (cmd.startsWith('ping')) {
+        ['link-1','link-2','link-3'].forEach((id, i) => setTimeout(() => { const el = document.getElementById(id); el.classList.add('bg-emerald-400'); setTimeout(() => el.classList.remove('bg-emerald-400'), 450); }, i * 180));
+        [1,2,3].forEach(i => setTimeout(() => add(`Reply from 91.212.196.1 (TAS-IX): bytes=32 time=${(8+Math.random()*6).toFixed(1)}ms TTL=59`), i * 250));
+      } else if (cmd.startsWith('tracert')) add('1  10.43.0.1 (gNodeB-UZ)  3.1 ms\n2  91.212.196.1 (TAS-IX)  9.8 ms');
+      else if (cmd === 'show interface') add('Te0/0/1 is UP (10Gbps Fiber, MCC 434 Backbone)');
+      else add(`Noma'lum buyruq: ${cmd}`, 'text-amber-300');
+    }
+
+    function injectFault() {
+      const t = state.towers[1] || state.towers[0];
+      t.active = !t.active;
+      state.nocLogs.unshift({ t: new Date().toLocaleTimeString(), m: t.active ? `${t.name} tiklandi.` : `KRITIK: ${t.name} nosozlik! Failover faol.`, ok: t.active });
+      renderNOC(); updateUELink();
+      toast(t.active ? `${t.name} tiklandi!` : `${t.name} nosozlikda!`, t.active ? 'emerald' : 'rose');
+    }
+
+    function renderNOC() {
+      const act = state.towers.filter(t => t.active).length;
+      document.getElementById('noc-active').textContent = `${act} / ${state.towers.length}`;
+      document.getElementById('sidebar-towers').textContent = `${act} / ${state.towers.length}`;
+      document.getElementById('noc-tput').textContent = `${act * 280} Mbps`;
+      document.getElementById('noc-lat').textContent = `${(11.4 + (state.towers.length - act) * 6.5).toFixed(1)} ms`;
+      document.getElementById('noc-loss').textContent = `${(0.08 + (state.towers.length - act) * 0.42).toFixed(2)}%`;
+      document.getElementById('noc-logs').innerHTML = state.nocLogs.map(l => `<div class="${l.ok ? 'text-emerald-400' : 'text-rose-400'}">[${l.t}] ${l.m}</div>`).join('');
+      document.getElementById('noc-cards').innerHTML = state.towers.map(t => `
+        <div class="card p-3 space-y-1">
+          <div class="flex justify-between items-center text-xs font-bold">
+            <span style="color:${t.color}">${t.op}</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] ${t.active ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'}">${t.active ? 'ONLINE' : 'FAULT'}</span>
+          </div>
+          <div class="text-[11px] text-slate-400">${t.id} · ${t.freq} MHz</div>
+        </div>
+      `).join('');
+      const c = document.getElementById('noc-chart'); if (!c) return;
+      const ctx = c.getContext('2d'), w = c.width = c.clientWidth || 560, h = c.height = c.clientHeight || 190;
+      ctx.fillStyle = '#020617'; ctx.fillRect(0, 0, w, h); ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 2; ctx.beginPath();
+      state.nocTraffic.forEach((v, i) => { const x = (i / (state.nocTraffic.length - 1)) * w, y = h - ((v - 300) / 1400) * h; if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
+      ctx.stroke();
+    }
+
+    setInterval(() => {
+      const act = state.towers.filter(t => t.active).length;
+      state.nocTraffic.push(act * 280 + (Math.random() - 0.5) * 60); state.nocTraffic.shift();
+      if (state.workspace === 'noc') renderNOC();
+    }, 1000);
+
+    function saveState(notify = false) { localStorage.setItem('telecomverse_86_uz', JSON.stringify({ author: state.author, operator: state.operator, sectorCount: state.sectorCount, towers: state.towers })); if (notify) toast('Loyiha saqlandi!', 'emerald'); }
+    function exportJSON() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' })); a.download = 'telecomverse_86_uz.json'; a.click(); }
+    function importJSON(e) { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { try { const d = JSON.parse(r.result); if (d.towers) state.towers = d.towers; toast('JSON import qilindi!', 'emerald'); } catch { toast("Noto'g'ri JSON fayl", 'rose'); } }; r.readAsText(f); }
+
+    let tNow = 0;
+    function loop() {
+      requestAnimationFrame(loop); tNow += 0.016;
+      if (renderer && scene && camera) {
+        if (controls) controls.update();
+        if (beaconMesh) beaconMesh.visible = Math.sin(tNow * 6) > 0;
+        waveRings.forEach(w => {
+          const p = (tNow * 0.38 + w.userData.phase) % 1, s = 1 + p * 18;
+          w.scale.set(s, s, 1); w.material.opacity = (1 - p) * 0.65;
+          w.material.color.set(p < 0.3 ? '#34d399' : p < 0.6 ? '#22d3ee' : p < 0.85 ? '#fbbf24' : '#fb7185');
+        });
+        cars.forEach(c => {
+          const u = c.userData;
+          if (u.axis === 'x') {
+            c.position.x += u.speed * u.dir;
+            if (c.position.x > 88) c.position.x = -88;
+            if (c.position.x < -88) c.position.x = 88;
+          } else {
+            c.position.z += u.speed * u.dir;
+            if (c.position.z > 88) c.position.z = -88;
+            if (c.position.z < -88) c.position.z = 88;
+          }
+        });
+        if (window.pedestrians) {
+          window.pedestrians.forEach(person => {
+            const u = person.userData;
+            if (u.alongX) {
+              person.position.x += u.speed * u.dir;
+              if (person.position.x > 78) person.position.x = -78;
+              if (person.position.x < -78) person.position.x = 78;
+            } else {
+              person.position.z += u.speed * u.dir;
+              if (person.position.z > 78) person.position.z = -78;
+              if (person.position.z < -78) person.position.z = 78;
+            }
+            person.position.y = Math.abs(Math.sin(tNow * 6 + u.phase)) * 0.12;
+          });
+        }
+        rayLines.forEach(r => {
+          const pos = r.line.geometry.attributes.position.array;
+          pos[3] = r.target.position.x; pos[4] = r.target.position.y + (r.yOff || 0); pos[5] = r.target.position.z;
+          r.line.geometry.attributes.position.needsUpdate = true;
+        });
+        // Live controllable person movement
+        if (window.playerPerson) {
+          const mv = window._moveKeys || { up: false, down: false, left: false, right: false };
+          const spd = 0.42;
+          if (mv.up) window.playerPerson.position.z -= spd;
+          if (mv.down) window.playerPerson.position.z += spd;
+          if (mv.left) window.playerPerson.position.x -= spd;
+          if (mv.right) window.playerPerson.position.x += spd;
+          window.playerPerson.position.x = Math.max(-78, Math.min(78, window.playerPerson.position.x));
+          window.playerPerson.position.z = Math.max(-78, Math.min(78, window.playerPerson.position.z));
+          const moving = mv.up || mv.down || mv.left || mv.right;
+          window.playerPerson.position.y = moving ? Math.abs(Math.sin(tNow * 10)) * 0.14 : 0;
+
+          // Recipient selection & data transfer beams
+          const recSel = document.getElementById('tx-recipient-select');
+          const rIdx = recSel ? Number(recSel.value) : 0;
+          const pedIdx = (window.recipientIndices && window.recipientIndices[rIdx]) || 0;
+          const recPerson = window.pedestrians && window.pedestrians[pedIdx];
+          if (window.recipientRings) {
+            window.recipientRings.forEach((rg, i) => rg.material.opacity = i === rIdx ? 0.9 : 0.25);
+          }
+
+          if (recPerson) {
+            const pStart = new THREE.Vector3(window.playerPerson.position.x, 1.4, window.playerPerson.position.z);
+            const pTower = new THREE.Vector3(0, 25.5, 0);
+            const pEnd = new THREE.Vector3(recPerson.position.x, 1.4, recPerson.position.z);
+
+            const posUp = window.txBeamUp.geometry.attributes.position.array;
+            posUp[0] = pStart.x; posUp[1] = pStart.y; posUp[2] = pStart.z;
+            posUp[3] = pTower.x; posUp[4] = pTower.y; posUp[5] = pTower.z;
+            window.txBeamUp.geometry.attributes.position.needsUpdate = true;
+
+            const posDown = window.txBeamDown.geometry.attributes.position.array;
+            posDown[0] = pTower.x; posDown[1] = pTower.y; posDown[2] = pTower.z;
+            posDown[3] = pEnd.x; posDown[4] = pEnd.y; posDown[5] = pEnd.z;
+            window.txBeamDown.geometry.attributes.position.needsUpdate = true;
+
+            const burst = window._txBurstTimer && window._txBurstTimer > 0 ? 1.45 : 0.55;
+            if (window._txBurstTimer > 0) window._txBurstTimer -= 0.016;
+
+            window.txPackets.forEach((pkt, k) => {
+              const prog = (tNow * burst + k * 0.1) % 1;
+              if (prog < 0.5) {
+                const u = prog * 2;
+                pkt.position.lerpVectors(pStart, pTower, u);
+                pkt.material.color.set('#22d3ee');
+              } else {
+                const u = (prog - 0.5) * 2;
+                pkt.position.lerpVectors(pTower, pEnd, u);
+                pkt.material.color.set('#fbbf24');
+              }
+            });
+
+            const dist = Math.hypot(recPerson.position.x - window.playerPerson.position.x, recPerson.position.z - window.playerPerson.position.z);
+            const txDistEl = document.getElementById('tx-dist');
+            const txStatusEl = document.getElementById('tx-status');
+            if (txDistEl) txDistEl.textContent = `${dist.toFixed(1)} m`;
+            if (txStatusEl) txStatusEl.textContent = (window._txBurstTimer > 0) ? 'Yuborilmoqda...' : 'Jonli oqim';
+          }
+        }
+
+        if (state.workspace === 'campus') renderer.render(scene, camera);
+      }
+      if (state.workspace === 'tablet') drawEHS(tNow);
+      if (state.workspace === 'signals') drawSignals(tNow);
+    }
+
+    window._moveKeys = { up: false, down: false, left: false, right: false };
+    window._txBurstTimer = 0;
+    function setMoveKey(dir, down) { window._moveKeys[dir] = down; }
+    function updateRecipientTarget() { toast("Qabul qiluvchi odam o'zgartirildi!", 'cyan'); }
+    function triggerDataTransfer() {
+      window._txBurstTimer = 4.0;
+      toast("Ma'lumot paketlari telefon -> minora -> qabul qiluvchiga yuborilmoqda!", 'emerald');
+    }
+    window.addEventListener('keydown', e => {
+      const k = e.key.toLowerCase();
+      if (k === 'w' || e.key === 'ArrowUp') window._moveKeys.up = true;
+      if (k === 's' || e.key === 'ArrowDown') window._moveKeys.down = true;
+      if (k === 'a' || e.key === 'ArrowLeft') window._moveKeys.left = true;
+      if (k === 'd' || e.key === 'ArrowRight') window._moveKeys.right = true;
+    });
+    window.addEventListener('keyup', e => {
+      const k = e.key.toLowerCase();
+      if (k === 'w' || e.key === 'ArrowUp') window._moveKeys.up = false;
+      if (k === 's' || e.key === 'ArrowDown') window._moveKeys.down = false;
+      if (k === 'a' || e.key === 'ArrowLeft') window._moveKeys.left = false;
+      if (k === 'd' || e.key === 'ArrowRight') window._moveKeys.right = false;
+    });
 
     window.addEventListener('load', () => {
       init3DCampus(); initHeatmap2D(); updateUELink(); renderUzBandsTable(); loop();
