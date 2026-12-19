@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TelecomVerse Pro · 8.8 — O'zbekiston Tarmoqlari & Multi-Antenna 3D Simulyator</title>
+  <title>TelecomVerse Pro · 9.0 — O'zbekiston Tarmoqlari & Multi-Antenna 3D Simulyator</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -119,7 +119,7 @@
       </div>
       <div class="leading-tight min-w-0">
         <div class="text-sm font-extrabold tracking-tight text-white truncate">
-          TelecomVerse <span class="text-cyan-400">Pro 8.8</span> <span class="text-[10px] text-emerald-300 font-semibold ml-1">UZ Networks</span>
+          TelecomVerse <span class="text-cyan-400">Pro 9.0</span> <span class="text-[10px] text-emerald-300 font-semibold ml-1">UZ Networks</span>
         </div>
         <div class="flex items-center gap-1.5 text-[11px] text-slate-400">
           <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 pulse-dot"></span>
@@ -192,6 +192,16 @@
         <button onclick="switchWorkspace('noc')" data-ws="noc" class="nav-btn">
           <span class="text-lg shrink-0">📊</span><span class="hidden md:inline truncate">NOC Boshqaruv</span>
         </button>
+        <div class="my-1.5 border-t border-slate-800/80"></div>
+        <button onclick="switchWorkspace('db')" data-ws="db" class="nav-btn">
+          <span class="text-lg shrink-0">🗄️</span><span class="hidden md:inline truncate">Ma'lumotlar bazasi</span>
+        </button>
+        <button onclick="switchWorkspace('electronics')" data-ws="electronics" class="nav-btn">
+          <span class="text-lg shrink-0">⚡</span><span class="hidden md:inline truncate">Elektronika &amp; Sxema</span>
+        </button>
+        <button onclick="switchWorkspace('netlab')" data-ws="netlab" class="nav-btn">
+          <span class="text-lg shrink-0">🖧</span><span class="hidden md:inline truncate">Kompyuter tarmoqlari</span>
+        </button>
       </nav>
       <div class="hidden md:block card p-3 text-[11px] space-y-1.5">
         <div class="flex items-center justify-between text-slate-400">
@@ -256,6 +266,21 @@
                   <option value="1">Odam #2 (Markaz)</option>
                   <option value="2">Odam #3 (Kampus)</option>
                   <option value="3">Odam #4 (Sharq)</option>
+                </select>
+              </div>
+              <div class="flex justify-between text-slate-400">
+                <span>Antenna/Minora:</span>
+                <select id="tx-tower-select" onchange="updateSelectedTowerTarget()" class="bg-slate-900 border border-slate-700 rounded px-1 py-0.5 text-[10px] text-cyan-300 outline-none">
+                  <option value="AUTO">Avto (Eng yaqin)</option>
+                  <option value="0">Markaziy 5G (0,0)</option>
+                  <option value="1">Ucell 5G</option>
+                  <option value="2">Beeline 4G/5G</option>
+                  <option value="3">Mobiuz LTE</option>
+                  <option value="4">Perfectum TDD</option>
+                  <option value="5">Relay #1 (Janub)</option>
+                  <option value="6">Relay #2 (Sharq)</option>
+                  <option value="7">Relay #3 (Shim-G'arb)</option>
+                  <option value="8">Relay #4 (Shim-Sharq)</option>
                 </select>
               </div>
               <div class="flex justify-between">
@@ -532,7 +557,7 @@
             <span>help | operators | ping | tracert | bands | show interface | clear</span>
           </div>
           <div id="cli-out" class="flex-1 p-4 overflow-y-auto mono text-xs text-emerald-300 space-y-1">
-            <div class="text-slate-400">TelecomVerse UZ CLI v8.8. Buyruqlar uchun 'help' yozing.</div>
+            <div class="text-slate-400">TelecomVerse UZ CLI v9.0. Buyruqlar uchun 'help' yozing.</div>
           </div>
           <form onsubmit="runCLI(event)" class="flex border-t border-slate-800 bg-slate-950">
             <span class="px-3 py-2.5 mono text-xs text-cyan-400">&gt;</span>
@@ -569,6 +594,130 @@
           </div>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3" id="noc-cards"></div>
+      </section>
+
+      <!-- 7. MA'LUMOTLAR BAZASI (SQL / ER / INDEKS LAB) -->
+      <section id="ws-db" class="workspace flex-col p-4 gap-4 overflow-y-auto">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-white">🗄️ Ma'lumotlar Bazasi Laboratoriyasi (SQL, Indeks &amp; ACID)</h2>
+            <p class="text-xs text-slate-400">Jadvallar ustida SELECT/INSERT/UPDATE/JOIN so'rovlarini bajaring, B-Tree indeks va tranzaksiya holatini kuzating.</p>
+          </div>
+          <div class="flex gap-1.5">
+            <button onclick="runPresetSQL('SELECT * FROM towers ORDER BY rssi DESC;')" class="pill-btn active">Minoralar</button>
+            <button onclick="runPresetSQL('SELECT t.id, t.op, s.band, s.throughput_mbps FROM towers t JOIN sectors s ON t.id = s.tower_id;')" class="pill-btn">JOIN So'rov</button>
+            <button onclick="runPresetSQL('EXPLAIN SELECT * FROM logs WHERE level = \'WARN\';')" class="pill-btn">EXPLAIN</button>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div class="lg:col-span-2 card p-4 flex flex-col gap-3">
+            <div class="flex gap-2">
+              <input id="sql-input" type="text" value="SELECT * FROM towers;" class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 mono text-xs text-cyan-200 outline-none" />
+              <button onclick="executeSQL()" class="pill-btn active">▶ Bajarish</button>
+            </div>
+            <div id="sql-status" class="mono text-[11px] text-emerald-400">Tayyor · 3 jadval yuklangan (towers, sectors, logs)</div>
+            <div id="sql-result" class="overflow-x-auto rounded-xl border border-slate-800 bg-slate-950/90 p-2 text-xs mono"></div>
+          </div>
+          <div class="card p-4 space-y-3 text-xs">
+            <div class="font-bold text-white uppercase tracking-wider">ER sxema &amp; Indeks holati</div>
+            <div class="p-2.5 rounded-lg bg-slate-900/80 border border-slate-800 space-y-1 mono text-[11px]">
+              <div class="text-cyan-300 font-bold">towers (PK: id)</div>
+              <div class="text-slate-400">├─ op, name, freq_mhz, rssi</div>
+              <div class="text-emerald-300 font-bold mt-2">sectors (FK: tower_id)</div>
+              <div class="text-slate-400">├─ band, mimo, throughput_mbps</div>
+              <div class="text-amber-300 font-bold mt-2">logs (IDX: level, ts)</div>
+              <div class="text-slate-400">└─ level, msg, ts</div>
+            </div>
+            <div class="space-y-1.5">
+              <div class="flex justify-between"><span class="text-slate-400">B-Tree Hit Ratio:</span><span class="mono text-emerald-400">98.4%</span></div>
+              <div class="flex justify-between"><span class="text-slate-400">Isolation Level:</span><span class="mono text-cyan-300">REPEATABLE READ</span></div>
+              <button onclick="simulateTxCommit()" class="w-full pill-btn active mt-1">🔒 BEGIN → INSERT → COMMIT</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 8. ELEKTRONIKA VA SXEMALAR -->
+      <section id="ws-electronics" class="workspace flex-col p-4 gap-4 overflow-y-auto">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-white">⚡ Elektronika va Sxemalar Laboratoriyasi</h2>
+            <p class="text-xs text-slate-400">RC filtr, kuchlanish bo'lgich, Om qonuni va RF/DC sxema javobini real vaqtda hisoblang.</p>
+          </div>
+          <div class="flex gap-1.5">
+            <button onclick="setCircuitPreset('rc_lpf')" id="cp-rc_lpf" class="pill-btn active">RC Past chastotali filtr</button>
+            <button onclick="setCircuitPreset('divider')" id="cp-divider" class="pill-btn">Kuchlanish bo'lgich</button>
+            <button onclick="setCircuitPreset('rf_amp')" id="cp-rf_amp" class="pill-btn">RF LNA bosqichi</button>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div class="lg:col-span-2 card p-4 flex flex-col gap-3">
+            <canvas id="elec-canvas" class="w-full h-64 rounded-xl bg-slate-950/90"></canvas>
+            <div class="grid grid-cols-3 gap-3 text-xs">
+              <div class="p-2.5 rounded-lg bg-slate-900/80 border border-slate-800">
+                <div class="text-slate-400">Kesish chastotasi (fc)</div>
+                <div id="elec-fc" class="mono text-base font-bold text-cyan-300 mt-0.5">1.59 kHz</div>
+              </div>
+              <div class="p-2.5 rounded-lg bg-slate-900/80 border border-slate-800">
+                <div class="text-slate-400">Chiqish kuchlanishi (Vout)</div>
+                <div id="elec-vout" class="mono text-base font-bold text-emerald-300 mt-0.5">3.53 V</div>
+              </div>
+              <div class="p-2.5 rounded-lg bg-slate-900/80 border border-slate-800">
+                <div class="text-slate-400">Tok (I) / Quvvat (P)</div>
+                <div id="elec-ip" class="mono text-base font-bold text-amber-300 mt-0.5">5.0 mA / 25 mW</div>
+              </div>
+            </div>
+          </div>
+          <div class="card p-4 space-y-3 text-xs">
+            <div class="font-bold text-white uppercase tracking-wider">Komponent parametrlari</div>
+            <div>
+              <div class="flex justify-between mb-1"><span class="text-slate-400">Kirish kuchlanish (Vin)</span><span id="el-lbl-vin" class="mono text-cyan-300">5.0 V</span></div>
+              <input id="el-vin" type="range" min="1" max="24" step="0.5" value="5" oninput="updateElectronics()" />
+            </div>
+            <div>
+              <div class="flex justify-between mb-1"><span class="text-slate-400">Rezistor R1 (Ω)</span><span id="el-lbl-r1" class="mono text-emerald-300">1000 Ω</span></div>
+              <input id="el-r1" type="range" min="100" max="10000" step="100" value="1000" oninput="updateElectronics()" />
+            </div>
+            <div>
+              <div class="flex justify-between mb-1"><span class="text-slate-400">Kondensator C (nF)</span><span id="el-lbl-c" class="mono text-amber-300">100 nF</span></div>
+              <input id="el-c" type="range" min="10" max="1000" step="10" value="100" oninput="updateElectronics()" />
+            </div>
+            <div>
+              <div class="flex justify-between mb-1"><span class="text-slate-400">Signal chastotasi (Hz)</span><span id="el-lbl-f" class="mono text-sky-300">1500 Hz</span></div>
+              <input id="el-f" type="range" min="50" max="10000" step="50" value="1500" oninput="updateElectronics()" />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 9. KOMPYUTER TARMOQLARI (SUBNET / OSI / ROUTING LAB) -->
+      <section id="ws-netlab" class="workspace flex-col p-4 gap-4 overflow-y-auto">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-white">🖧 Kompyuter Tarmoqlari Laboratoriyasi (CIDR, Subnet &amp; OSI)</h2>
+            <p class="text-xs text-slate-400">IPv4/CIDR hisoblagich, OSI 7 pog'ona inspektori va paket marshrutlash simulyatori.</p>
+          </div>
+          <button onclick="simulatePacketTrace()" class="pill-btn active">📦 Paketni yuborish (ICMP/TCP)</button>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div class="card p-4 space-y-3 text-xs">
+            <div class="font-bold text-white uppercase tracking-wider">Subnet / CIDR Kalkulyator</div>
+            <div>
+              <label class="text-slate-400 block mb-1">IPv4 manzil</label>
+              <input id="cidr-ip" type="text" value="192.168.43.10" oninput="calcSubnet()" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 mono text-cyan-200" />
+            </div>
+            <div>
+              <div class="flex justify-between mb-1"><span class="text-slate-400">Prefix (CIDR)</span><span id="cidr-lbl" class="mono text-emerald-300">/24</span></div>
+              <input id="cidr-mask" type="range" min="16" max="30" value="24" oninput="calcSubnet()" />
+            </div>
+            <div id="cidr-output" class="p-3 rounded-xl bg-slate-950/90 border border-slate-800 mono text-[11px] space-y-1"></div>
+          </div>
+          <div class="lg:col-span-2 card p-4 flex flex-col gap-3">
+            <div class="font-bold text-white uppercase tracking-wider text-xs">OSI 7 Pog'ona &amp; Marshrutlash Jurnali</div>
+            <div id="osi-layers" class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]"></div>
+            <div id="netlab-log" class="flex-1 min-h-[150px] rounded-xl bg-slate-950/90 border border-slate-800 p-3 mono text-xs text-emerald-300 space-y-1 overflow-y-auto"></div>
+          </div>
+        </div>
       </section>
     </main>
   </div>
@@ -631,6 +780,9 @@
       if (id === 'heatmap') { renderHeatmap2D(); renderTowerList(); }
       if (id === 'tablet') { drawPathLossChart(); drawPattern(); renderUzBandsTable(); }
       if (id === 'noc') { renderNOC(); }
+      if (id === 'db') { executeSQL(); }
+      if (id === 'electronics') { updateElectronics(); }
+      if (id === 'netlab') { calcSubnet(); renderOSI(); }
     }
 
     function toggleInspector() {
@@ -832,6 +984,24 @@
         g.position.set(t.x, 0, t.z);
         uzTowersGroup3D.add(g);
       });
+      window.towerNodes3D = [
+        { name: 'Markaziy 5G', x: 0, z: 0, y: 26.5, color: '#22d3ee' },
+        ...allNodes.map((t, idx) => ({
+          name: t.name || `Relay #${idx + 1}`,
+          x: t.x,
+          z: t.z,
+          y: 21 + (idx % 3) * 4 + 1.2,
+          color: t.color || '#38bdf8'
+        }))
+      ];
+      if (!window.selectedTowerRing && scene) {
+        window.selectedTowerRing = new THREE.Mesh(
+          new THREE.RingGeometry(2.6, 3.4, 32),
+          new THREE.MeshBasicMaterial({ color: '#34d399', side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
+        );
+        window.selectedTowerRing.rotation.x = -Math.PI / 2;
+        scene.add(window.selectedTowerRing);
+      }
       scene.add(uzTowersGroup3D);
       toast("Barcha minoralarga antennalar o'rnatildi va qo'shimcha relay minoralar qo'shildi!", 'emerald');
     }
@@ -904,6 +1074,47 @@
         trim.position.set(b.x, b.h + 0.18, b.z); buildingsGroup.add(trim);
       });
       scene.add(buildingsGroup);
+
+      // Inner street lamps, trees & rooftop micro-cells
+      const innerProps = new THREE.Group();
+      const lampPostMat = new THREE.MeshStandardMaterial({ color: '#64748b', metalness: 0.7 });
+      const lampBulbMat = new THREE.MeshBasicMaterial({ color: '#fef08a' });
+      for (let i = -72; i <= 72; i += 24) {
+        const l1 = new THREE.Group();
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 6.5, 6), lampPostMat);
+        post.position.y = 3.25;
+        const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.32, 8, 8), lampBulbMat);
+        bulb.position.y = 6.6;
+        l1.add(post, bulb);
+        l1.position.set(i, 0, 10.2);
+        innerProps.add(l1);
+
+        const l2 = l1.clone();
+        l2.position.set(10.2, 0, i);
+        innerProps.add(l2);
+      }
+      const trunkMat = new THREE.MeshStandardMaterial({ color: '#5c4033' });
+      const leafMat = new THREE.MeshStandardMaterial({ color: '#10b981', roughness: 0.8 });
+      const treeCoords = [
+        [-12, 8], [12, 8], [-12, 24], [28, 8], [28, 24],
+        [-38, 8], [50, 24], [8, -28], [26, -34], [-34, -8]
+      ];
+      treeCoords.forEach(([tx, tz]) => {
+        const tr = new THREE.Group();
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.35, 2.2, 6), trunkMat);
+        trunk.position.y = 1.1;
+        const crown = new THREE.Mesh(new THREE.ConeGeometry(1.7, 4.2, 7), leafMat);
+        crown.position.y = 3.8;
+        tr.add(trunk, crown);
+        tr.position.set(tx, 0, tz);
+        innerProps.add(tr);
+      });
+      bSpecs.slice(0, 8).forEach(b => {
+        const micro = new THREE.Mesh(new THREE.BoxGeometry(0.45, 2.2, 0.45), new THREE.MeshBasicMaterial({ color: b.glow }));
+        micro.position.set(b.x, b.h + 1.3, b.z);
+        innerProps.add(micro);
+      });
+      scene.add(innerProps);
 
       const towerMat = new THREE.MeshStandardMaterial({ color: '#cbd5e1', metalness: 0.8, roughness: 0.25 });
       [[-1.6,-1.6],[1.6,-1.6],[1.6,1.6],[-1.6,1.6]].forEach(([ox, oz]) => {
@@ -1380,8 +1591,27 @@
           }
 
           if (recPerson) {
+            const tSel = document.getElementById('tx-tower-select');
+            const tVal = tSel ? tSel.value : 'AUTO';
+            const nodes = window.towerNodes3D || [{ name: 'Markaziy 5G', x: 0, z: 0, y: 26.5, color: '#22d3ee' }];
+            let chosenNode = nodes[0];
+            if (tVal === 'AUTO') {
+              let bestD = Infinity;
+              nodes.forEach(n => {
+                const d = Math.hypot(n.x - window.playerPerson.position.x, n.z - window.playerPerson.position.z);
+                if (d < bestD) { bestD = d; chosenNode = n; }
+              });
+            } else {
+              const nIdx = Number(tVal);
+              if (nodes[nIdx]) chosenNode = nodes[nIdx];
+            }
+            if (window.selectedTowerRing) {
+              window.selectedTowerRing.position.set(chosenNode.x, 0.25, chosenNode.z);
+              const sc = 1 + Math.sin(tNow * 5) * 0.14;
+              window.selectedTowerRing.scale.set(sc, sc, 1);
+            }
             const pStart = new THREE.Vector3(window.playerPerson.position.x, 1.4, window.playerPerson.position.z);
-            const pTower = new THREE.Vector3(0, 25.5, 0);
+            const pTower = new THREE.Vector3(chosenNode.x, chosenNode.y, chosenNode.z);
             const pEnd = new THREE.Vector3(recPerson.position.x, 1.4, recPerson.position.z);
 
             const posUp = window.txBeamUp.geometry.attributes.position.array;
@@ -1428,6 +1658,13 @@
     window._txBurstTimer = 0;
     function setMoveKey(dir, down) { window._moveKeys[dir] = down; }
     function updateRecipientTarget() { toast("Qabul qiluvchi odam o'zgartirildi!", 'cyan'); }
+    function updateSelectedTowerTarget() {
+      const sel = document.getElementById('tx-tower-select');
+      const val = sel ? sel.value : 'AUTO';
+      const nodes = window.towerNodes3D || [];
+      const label = val === 'AUTO' ? 'Avto (Eng yaqin antenna)' : (nodes[Number(val)] ? nodes[Number(val)].name : 'Minora');
+      toast(`Oqim yo'nalishi: ${label}`, 'emerald');
+    }
     function triggerDataTransfer() {
       window._txBurstTimer = 4.0;
       toast("Ma'lumot paketlari telefon -> minora -> qabul qiluvchiga yuborilmoqda!", 'emerald');
@@ -1447,11 +1684,166 @@
       if (k === 'd' || e.key === 'ArrowRight') window._moveKeys.right = false;
     });
 
+
+    // --- LAB 7: DATABASE (SQL / JOIN / ACID) ---
+    const dbTables = {
+      towers: [
+        { id: 'UZM-01', op: 'UZMOBILE', freq_mhz: 3500, rssi: -58 },
+        { id: 'UCL-02', op: 'UCELL', freq_mhz: 3500, rssi: -64 },
+        { id: 'BEE-03', op: 'BEELINE', freq_mhz: 2600, rssi: -67 },
+        { id: 'MOB-04', op: 'MOBIUZ', freq_mhz: 1800, rssi: -72 }
+      ],
+      sectors: [
+        { tower_id: 'UZM-01', band: 'n78 5G', mimo: '8x8', throughput_mbps: 1120 },
+        { tower_id: 'UCL-02', band: 'n78 5G', mimo: '4x4', throughput_mbps: 860 },
+        { tower_id: 'BEE-03', band: 'B7 LTE-A', mimo: '4x4', throughput_mbps: 490 },
+        { tower_id: 'MOB-04', band: 'B3 LTE', mimo: '2x2', throughput_mbps: 210 }
+      ],
+      logs: [
+        { id: 1, level: 'INFO', msg: 'Handover completed UZM-01 -> UCL-02', ts: '20:10:01' },
+        { id: 2, level: 'WARN', msg: 'PRB utilization 86% on BEE-03', ts: '20:12:44' },
+        { id: 3, level: 'INFO', msg: 'Checkpoint COMMIT ok', ts: '20:15:12' }
+      ]
+    };
+    function runPresetSQL(q) { document.getElementById('sql-input').value = q; executeSQL(); }
+    function executeSQL() {
+      const box = document.getElementById('sql-result');
+      const st = document.getElementById('sql-status');
+      if (!box) return;
+      const q = (document.getElementById('sql-input').value || '').trim();
+      const ql = q.toLowerCase();
+      let rows = [];
+      if (ql.includes('join')) {
+        rows = dbTables.towers.map(t => {
+          const s = dbTables.sectors.find(x => x.tower_id === t.id) || {};
+          return { id: t.id, op: t.op, band: s.band || '-', throughput_mbps: s.throughput_mbps || 0 };
+        });
+        st.textContent = `OK · HASH JOIN (4 rows, 0.42 ms)`;
+      } else if (ql.includes('explain')) {
+        rows = [{ plan: 'Index Scan using idx_logs_level on logs', cost: '0.15..4.48', rows: 1, filter: "level = 'WARN'" }];
+        st.textContent = `EXPLAIN ANALYZE · Index Scan ishlatildi`;
+      } else if (ql.includes('logs')) {
+        rows = dbTables.logs;
+        st.textContent = `OK · ${rows.length} rows returned`;
+      } else {
+        rows = [...dbTables.towers].sort((a, b) => ql.includes('desc') ? b.rssi - a.rssi : 0);
+        st.textContent = `OK · ${rows.length} rows returned`;
+      }
+      const cols = Object.keys(rows[0] || { info: 'empty' });
+      box.innerHTML = `<table class="w-full text-left border-collapse"><thead><tr class="border-b border-slate-800 text-cyan-300">${cols.map(c => `<th class="py-1.5 px-2">${c}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr class="border-b border-slate-900">${cols.map(c => `<td class="py-1.5 px-2 text-slate-200">${r[c]}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+    }
+    function simulateTxCommit() {
+      dbTables.logs.unshift({ id: dbTables.logs.length + 1, level: 'INFO', msg: 'TX COMMIT: sector telemetry synced', ts: new Date().toTimeString().slice(0, 8) });
+      toast('Tranzaksiya COMMIT qilindi (ACID saqlandi)!', 'emerald');
+      if (state.workspace === 'db') executeSQL();
+    }
+
+    // --- LAB 8: ELECTRONICS & CIRCUITS ---
+    let circuitPreset = 'rc_lpf';
+    function setCircuitPreset(p) {
+      circuitPreset = p;
+      ['rc_lpf', 'divider', 'rf_amp'].forEach(k => document.getElementById(`cp-${k}`)?.classList.toggle('active', k === p));
+      updateElectronics();
+    }
+    function updateElectronics() {
+      const vin = Number(document.getElementById('el-vin')?.value || 5);
+      const r1 = Number(document.getElementById('el-r1')?.value || 1000);
+      const cNf = Number(document.getElementById('el-c')?.value || 100);
+      const f = Number(document.getElementById('el-f')?.value || 1500);
+      document.getElementById('el-lbl-vin').textContent = `${vin.toFixed(1)} V`;
+      document.getElementById('el-lbl-r1').textContent = `${r1} Ω`;
+      document.getElementById('el-lbl-c').textContent = `${cNf} nF`;
+      document.getElementById('el-lbl-f').textContent = `${f} Hz`;
+
+      const cFarad = cNf * 1e-9;
+      const fc = 1 / (2 * Math.PI * r1 * cFarad);
+      const xc = 1 / (2 * Math.PI * f * cFarad);
+      let vout = vin * (xc / Math.hypot(r1, xc));
+      if (circuitPreset === 'divider') vout = vin * 0.5;
+      if (circuitPreset === 'rf_amp') vout = vin * 2.2;
+      const iMa = (vin / r1) * 1000;
+      const pMw = vin * iMa;
+
+      document.getElementById('elec-fc').textContent = fc >= 1000 ? `${(fc / 1000).toFixed(2)} kHz` : `${fc.toFixed(1)} Hz`;
+      document.getElementById('elec-vout').textContent = `${vout.toFixed(2)} V`;
+      document.getElementById('elec-ip').textContent = `${iMa.toFixed(1)} mA / ${pMw.toFixed(0)} mW`;
+
+      const cv = document.getElementById('elec-canvas');
+      if (!cv) return;
+      const ctx = cv.getContext('2d');
+      const w = cv.width = cv.clientWidth || 560, h = cv.height = cv.clientHeight || 256;
+      ctx.fillStyle = '#020617'; ctx.fillRect(0, 0, w, h);
+      // Draw schematic diagram
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(40, h / 2); ctx.lineTo(140, h / 2); ctx.stroke();
+      ctx.strokeRect(140, h / 2 - 18, 110, 36);
+      ctx.fillStyle = '#e2e8f0'; ctx.font = 'bold 12px JetBrains Mono';
+      ctx.fillText(`R1=${r1}Ω`, 158, h / 2 + 5);
+      ctx.strokeStyle = '#38bdf8';
+      ctx.beginPath(); ctx.moveTo(250, h / 2); ctx.lineTo(360, h / 2); ctx.stroke();
+      // Capacitor to GND
+      ctx.beginPath(); ctx.moveTo(360, h / 2); ctx.lineTo(360, h / 2 + 24); ctx.stroke();
+      ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(330, h / 2 + 24); ctx.lineTo(390, h / 2 + 24); ctx.moveTo(330, h / 2 + 38); ctx.lineTo(390, h / 2 + 38); ctx.stroke();
+      ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(360, h / 2 + 38); ctx.lineTo(360, h / 2 + 78); ctx.moveTo(340, h / 2 + 78); ctx.lineTo(380, h / 2 + 78); ctx.stroke();
+      // Output wave
+      ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2; ctx.beginPath();
+      for (let x = 395; x < w - 20; x++) {
+        const y = h / 2 - Math.sin((x - 395) * 0.08) * Math.min(70, vout * 12);
+        if (x === 395) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      ctx.fillStyle = '#34d399'; ctx.fillText(`Vout=${vout.toFixed(2)}V`, 405, 34);
+    }
+
+    // --- LAB 9: COMPUTER NETWORKS (CIDR / OSI) ---
+    function calcSubnet() {
+      const ipStr = (document.getElementById('cidr-ip')?.value || '192.168.43.10').trim();
+      const prefix = Number(document.getElementById('cidr-mask')?.value || 24);
+      document.getElementById('cidr-lbl').textContent = `/${prefix}`;
+      const parts = ipStr.split('.').map(n => Math.max(0, Math.min(255, Number(n) || 0)));
+      while (parts.length < 4) parts.push(0);
+      const ipNum = ((parts[0] << 24) | (parts[1] << 16) | (parts[2] << 8) | parts[3]) >>> 0;
+      const mask = prefix === 0 ? 0 : (0xffffffff << (32 - prefix)) >>> 0;
+      const net = (ipNum & mask) >>> 0;
+      const bcast = (net | (~mask >>> 0)) >>> 0;
+      const hosts = Math.max(0, Math.pow(2, 32 - prefix) - 2);
+      const fmt = n => [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255].join('.');
+      const out = document.getElementById('cidr-output');
+      if (out) out.innerHTML = `<div>Network: <span class="text-cyan-300">${fmt(net)}/${prefix}</span></div><div>Mask: <span class="text-emerald-300">${fmt(mask)}</span></div><div>Broadcast: <span class="text-amber-300">${fmt(bcast)}</span></div><div>Usable Hosts: <span class="text-white">${hosts}</span></div>`;
+    }
+    function renderOSI() {
+      const layers = [
+        ['L7', 'Application', 'HTTP/DNS'], ['L6', 'Presentation', 'TLS/JSON'],
+        ['L5', 'Session', 'RPC/Sync'], ['L4', 'Transport', 'TCP/UDP'],
+        ['L3', 'Network', 'IPv4/OSPF'], ['L2', 'Data Link', 'Eth/MAC'],
+        ['L1', 'Physical', '5G RF/Fiber']
+      ];
+      const el = document.getElementById('osi-layers');
+      if (el) el.innerHTML = layers.map(([l, n, p]) => `<div class="p-2 rounded-lg bg-slate-900/80 border border-slate-800"><div class="mono text-cyan-300 font-bold">${l} · ${n}</div><div class="text-slate-400">${p}</div></div>`).join('');
+    }
+    function simulatePacketTrace() {
+      const log = document.getElementById('netlab-log');
+      if (!log) return;
+      const steps = [
+        '[L7->L4] TCP SYN seq=1001 port=443',
+        '[L3] Routing lookup -> next-hop 10.43.0.1 (OSPF cost 10)',
+        '[L2] ARP resolved MAC 00:1a:2b:3c:4d:5e',
+        '[L1] Transmitted over 5G n78 / Fiber -> ACK received (9.4 ms)'
+      ];
+      log.innerHTML = '';
+      steps.forEach((s, i) => setTimeout(() => {
+        const d = document.createElement('div'); d.textContent = s; log.appendChild(d);
+      }, i * 220));
+      toast('OSI paket marshrutlash simulyatsiyasi bajarildi!', 'cyan');
+    }
+
     window.addEventListener('load', () => {
-      init3DCampus(); initHeatmap2D(); updateUELink(); renderUzBandsTable(); loop();
+      init3DCampus(); initHeatmap2D(); updateUELink(); renderUzBandsTable(); executeSQL(); updateElectronics(); calcSubnet(); renderOSI(); loop();
     });
   </script>
 </body>
 </html>
 
-“TelecomVerse_Pro_8_8_UZ.html” ko‘rsatilmoqda.
+“TelecomVerse_Pro_9_0_UZ.html” ko‘rsatilmoqda.
