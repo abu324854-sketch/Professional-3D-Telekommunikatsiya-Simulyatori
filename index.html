@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="uz">
 <head>
@@ -399,3 +400,645 @@
 </script>
 </body>
 </html>
+Kodini nusxalab index.html deb saqlang va brauzerda oching — barcha 5 ta simulyator darhol ishlaydi. Keyinchalik istalgan yangi fanni aside menyusi va <section class="sim-panel"> qo‘shib kengaytirishingiz mumkin.
+
+ichuda tepada sanagan fanlaring toliq bolsin tugallangan bolsin bu ilova
+
+Tayyor, barcha 5 ta fan to‘liq va tugallangan ko‘rinishda jamlangan EngiLab-Hub.html ilovangiz tayyor:
+
+HTML belgisi
+EngiLab-Hub
+ HTML 
+Ilovada nimalar to‘liq ishlaydi:
+
+Telekommunikatsiya (TelecomVerse): FSPL yo‘qotishi, bino to‘siqlari (8 dB/bino), qutblanish mosligi (E/H/S), maksimal qamrov radiusi (-95 dBm chegarasi bilan) va grafik.
+
+Diskret tuzilmalar (Boolean & K-Map): 3 o‘zgaruvchili (A, B, C) mantiqiy ifodalar, rostlik jadvali, mintermlar (Σm(...)) va Gray kodi asosidagi Karno xaritasi.
+
+Ma’lumotlar bazasi (SQL Sandbox): talabalar jadvali ustida SELECT, WHERE, ORDER BY hamda GROUP BY (COUNT(*), AVG(ball)) so‘rovlari.
+
+Elektronika & Mantiq: Ohm qonuni (I = U/R), quvvat (P = U·I), yuklama holati va interaktiv mantiqiy elementlar (AND, OR, XOR, NAND, NOR, NOT).
+
+Algoritmlar & To‘lqin: Bubble Sort va Selection Sort jonli vizualizatsiyasi hamda amplituda/chastota sozlanadigan sinusoida to‘lqin grafigi.
+
+PDF Hisobot: Yuqorida F.I.Sh va guruhni kiritib, PDF / Chop etish tugmasini bossangiz, joriy modul bo‘yicha tayyor laboratoriya hisoboti chiqariladi.
+
+Faylni yuklab olib, brauzerda ochishingiz yoki to‘g‘ridan-to‘g‘ri Vercel / Cloudflare Pages ga joylashtirib ishlatishingiz mumkin.
+
+
+
+
+
+
+
+Gemini bu – AI va u xato qilishi mumkin.
+
+Tahlil qilinmoqda
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EngiLab Hub — Fanlar kesimida interaktiv simulyatorlar platformasi</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #131c31;
+      --surface2: #1e293b;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent2: #10b981;
+      --warn: #f59e0b;
+      --danger: #f43f5e;
+      --border: #273449;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: .9rem 1.5rem;
+      display: flex; flex-wrap: wrap; gap: 1rem;
+      align-items: center; justify-content: space-between;
+    }
+    .logo { font-size: 1.2rem; font-weight: 700; color: var(--accent); display: flex; align-items: center; gap: .5rem; }
+    .logo span { color: var(--text); }
+    .student-bar { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+    .student-bar input {
+      background: var(--bg); border: 1px solid var(--border); color: var(--text);
+      padding: .45rem .75rem; border-radius: 8px; font-size: .85rem; width: 175px;
+    }
+    button {
+      background: var(--accent); color: #082f49; border: none; padding: .5rem .9rem;
+      border-radius: 8px; font-weight: 600; cursor: pointer; font-size: .85rem; transition: .15s;
+    }
+    button:hover { filter: brightness(1.1); }
+    button.secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+    button.success { background: var(--accent2); color: #022c22; }
+    button.danger { background: var(--danger); color: #fff; }
+
+    .layout { display: grid; grid-template-columns: 270px 1fr; flex: 1; }
+    @media (max-width: 860px) { .layout { grid-template-columns: 1fr; } }
+
+    aside {
+      background: var(--surface); border-right: 1px solid var(--border);
+      padding: 1rem; display: flex; flex-direction: column; gap: .45rem;
+    }
+    aside h3 { font-size: .75rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: .25rem 0 .35rem .25rem; }
+    .nav-btn {
+      width: 100%; text-align: left; background: transparent; color: var(--text);
+      padding: .75rem .9rem; border-radius: 10px; font-weight: 500; border: 1px solid transparent;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .nav-btn:hover { background: var(--surface2); }
+    .nav-btn.active { background: rgba(56,189,248,.14); border-color: var(--accent); color: var(--accent); }
+    .badge { font-size: .7rem; background: var(--surface2); color: var(--muted); padding: 2px 6px; border-radius: 99px; }
+    .nav-btn.active .badge { background: var(--accent); color: #082f49; font-weight: 700; }
+
+    .sidebar-box {
+      margin-top: auto; background: var(--bg); border: 1px solid var(--border);
+      border-radius: 10px; padding: .85rem; font-size: .78rem; color: var(--muted); line-height: 1.5;
+    }
+
+    main { padding: 1.5rem; overflow-y: auto; }
+    .sim-panel { display: none; }
+    .sim-panel.active { display: block; animation: fadeIn .2s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    .panel-title { font-size: 1.45rem; margin-bottom: .25rem; }
+    .panel-sub { color: var(--muted); font-size: .9rem; margin-bottom: 1.25rem; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1rem; margin-bottom: 1rem; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 1.25rem;
+    }
+    .card h4 { margin-bottom: .9rem; font-size: 1rem; color: var(--accent); display: flex; justify-content: space-between; align-items: center; }
+
+    label { display: block; font-size: .83rem; color: var(--muted); margin: .7rem 0 .25rem; }
+    input[type="range"], input[type="text"], input[type="number"], select, textarea {
+      width: 100%; background: var(--bg); border: 1px solid var(--border);
+      color: var(--text); padding: .5rem .65rem; border-radius: 8px; font-size: .9rem;
+    }
+    input[type="range"] { padding: 0; accent-color: var(--accent); cursor: pointer; }
+
+    .stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(115px, 1fr)); gap: .65rem; margin-top: 1rem; }
+    .stat { background: var(--bg); border: 1px solid var(--border); padding: .75rem; border-radius: 10px; text-align: center; }
+    .stat .val { font-size: 1.15rem; font-weight: 700; color: var(--accent2); }
+    .stat .lbl { font-size: .72rem; color: var(--muted); margin-top: .2rem; }
+
+    table { width: 100%; border-collapse: collapse; margin-top: .65rem; font-size: .85rem; }
+    th, td { border: 1px solid var(--border); padding: .45rem .55rem; text-align: center; }
+    th { background: var(--bg); color: var(--accent); font-weight: 600; }
+    tr:nth-child(even) td { background: rgba(255,255,255,.02); }
+
+    canvas { width: 100%; height: 230px; background: var(--bg); border-radius: 10px; border: 1px solid var(--border); display: block; margin-top: .5rem; }
+
+    .bars { display: flex; align-items: flex-end; gap: 5px; height: 200px; background: var(--bg); padding: .85rem; border-radius: 10px; border: 1px solid var(--border); margin-top: .75rem; }
+    .bar { flex: 1; background: var(--accent); border-radius: 4px 4px 0 0; transition: height .15s, background .15s; display: flex; align-items: flex-end; justify-content: center; color: #082f49; font-size: .7rem; font-weight: 700; padding-bottom: 2px; }
+    .bar.active { background: var(--danger); color: #fff; }
+    .bar.sorted { background: var(--accent2); color: #022c22; }
+
+    .gate-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: .5rem; margin-top: .75rem; }
+    .toggle-btn { padding: .6rem; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-weight: 700; cursor: pointer; }
+    .toggle-btn.on { background: var(--accent2); color: #022c22; border-color: var(--accent2); }
+
+    .kmap-table td.one { background: rgba(16,185,129,.22); color: #34d399; font-weight: 700; cursor: pointer; }
+    .kmap-table td.zero { background: rgba(244,63,94,.08); color: #fda4af; cursor: pointer; }
+
+    .print-header { display: none; margin-bottom: 1rem; border-bottom: 2px solid #000; padding-bottom: .5rem; }
+    @media print {
+      header, aside, .no-print { display: none !important; }
+      body, .card, .stat { background: #fff !important; color: #000 !important; border-color: #bbb !important; }
+      .layout { display: block; }
+      .print-header { display: block !important; }
+      .sim-panel.active { display: block !important; }
+      th { background: #eee !important; color: #000 !important; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">⚡ <span>EngiLab Hub</span> — Fanlar kesimida simulyatorlar</div>
+  <div class="student-bar">
+    <input type="text" id="studentName" placeholder="F.I.Sh (hisobot uchun)">
+    <input type="text" id="studentGroup" placeholder="Guruh (mas. F-KI-101)">
+    <button class="success" onclick="printReport()">📄 PDF / Chop etish</button>
+  </div>
+</header>
+
+<div class="layout">
+  <aside>
+    <h3>Fanlar kesimida</h3>
+    <button class="nav-btn active" onclick="openTab('telecom', this)">📡 Telekommunikatsiya <span class="badge">FSPL</span></button>
+    <button class="nav-btn" onclick="openTab('discrete', this)">🧮 Diskret tuzilmalar <span class="badge">K-Map</span></button>
+    <button class="nav-btn" onclick="openTab('sql', this)">🗄️ Ma’lumotlar bazasi <span class="badge">SQL</span></button>
+    <button class="nav-btn" onclick="openTab('electronics', this)">🔌 Elektronika & Mantiq <span class="badge">Ohm</span></button>
+    <button class="nav-btn" onclick="openTab('algo', this)">📊 Algoritmlar & To‘lqin <span class="badge">Sort</span></button>
+
+    <div class="sidebar-box">
+      <b style="color:var(--text);">Darslar uchun platforma</b><br>
+      Har bir bo‘limda parametrlarni o‘zgartirib, natijani real vaqtda ko‘rish va tayyor laboratoriya hisobotini PDF qilib yuklash mumkin.
+    </div>
+  </aside>
+
+  <main>
+    <div class="print-header" id="printHeader">
+      <h2>EngiLab Hub — Laboratoriya ishi hisoboti</h2>
+      <p id="printMeta"></p>
+    </div>
+
+    <!-- 1. TELEKOMMUNIKATSIYA -->
+    <section id="telecom" class="sim-panel active">
+      <h2 class="panel-title">TelecomVerse — Signal tarqalish simulyatori</h2>
+      <p class="panel-sub">Erkin fazo yo‘qotishi (FSPL), shahar to‘siqlari (8 dB/bino) va antenna qutblanishi (E/H/S) bo‘yicha to‘liq hisob.</p>
+      <div class="grid-2">
+        <div class="card">
+          <h4>Baza stansiyasi va muhit parametrlari</h4>
+          <label>Masofa (m): <b id="tcDistVal">250</b> m</label>
+          <input type="range" id="tcDist" min="10" max="2000" value="250" oninput="calcTelecom()">
+
+          <label>Chastota (MHz): <b id="tcFreqVal">2400</b> MHz</label>
+          <input type="range" id="tcFreq" min="700" max="5800" step="100" value="2400" oninput="calcTelecom()">
+
+          <label>Uzatgich quvvati Tx (dBm): <b id="tcTxVal">20</b> dBm</label>
+          <input type="range" id="tcTx" min="5" max="46" value="20" oninput="calcTelecom()">
+
+          <label>Yo‘ldagi binolar soni (×8 dB): <b id="tcObsVal">2</b> ta</label>
+          <input type="range" id="tcObs" min="0" max="10" value="2" oninput="calcTelecom()">
+
+          <label>Qutblanish mosligi (E/H/S):</label>
+          <select id="tcPol" onchange="calcTelecom()">
+            <option value="0">Mos (E–E / H–H) — 0 dB yo‘qotish</option>
+            <option value="3">Sirkulyar / aralash (S) — 3 dB yo‘qotish</option>
+            <option value="20">Kesishgan (E–H) — 20 dB yo‘qotish</option>
+          </select>
+
+          <div class="stat-row">
+            <div class="stat"><div class="val" id="tcFspl">0 dB</div><div class="lbl">FSPL yo‘qotish</div></div>
+            <div class="stat"><div class="val" id="tcRx">0 dBm</div><div class="lbl">Qabul signali (Rx)</div></div>
+            <div class="stat"><div class="val" id="tcQual">-</div><div class="lbl">Aloqa sifati</div></div>
+            <div class="stat"><div class="val" id="tcRad">0 m</div><div class="lbl">Maks. qamrov (-95 dBm)</div></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h4>Masofaga qarab signal pasayishi grafigi (dBm)</h4>
+          <canvas id="tcCanvas" width="520" height="230"></canvas>
+          <p style="font-size:.8rem;color:var(--muted);margin-top:.7rem;">
+            Eslatma: <code>FSPL = 20·log₁₀(d_km) + 20·log₁₀(f_MHz) + 32.44</code>. Masofa 2× oshganda signal ~6 dB ga pasayadi.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. DISKRET TUZILMALAR -->
+    <section id="discrete" class="sim-panel">
+      <h2 class="panel-title">Boolean & Karno xaritasi (K-Map) Lab</h2>
+      <p class="panel-sub">3 o‘zgaruvchili (A, B, C) mantiqiy ifodalar uchun rostlik jadvali, mintermlar va Karno xaritasi.</p>
+      <div class="grid-2">
+        <div class="card">
+          <h4>Mantiqiy ifoda</h4>
+          <label>Tayyor ifodalar:</label>
+          <select id="boolPreset" onchange="document.getElementById('boolExpr').value=this.value; calcBool()">
+            <option value="(A && B) || !C">(A AND B) OR NOT C</option>
+            <option value="(A ^ B) && C">(A XOR B) AND C</option>
+            <option value="!(A || B) || C">NOR(A, B) OR C</option>
+            <option value="(A && C) || (B && !C)">(A AND C) OR (B AND NOT C)</option>
+          </select>
+          <label>Qo‘lda kiritish (<code>&&</code>, <code>||</code>, <code>!</code>, <code>^</code>):</label>
+          <input type="text" id="boolExpr" value="(A && B) || !C" oninput="calcBool()">
+
+          <h4 style="margin-top:1.25rem;">Karno xaritasi (A \ BC — Gray kodi)</h4>
+          <table class="kmap-table" id="kmapTable">
+            <thead><tr><th>A \ BC</th><th>00</th><th>01</th><th>11</th><th>10</th></tr></thead>
+            <tbody></tbody>
+          </table>
+          <p style="font-size:.82rem;color:var(--muted);margin-top:.7rem;">
+            Mintermlar: <b id="minterms" style="color:var(--accent2)"></b>
+          </p>
+        </div>
+
+        <div class="card">
+          <h4>Rostlik jadvali (Truth Table)</h4>
+          <table id="boolTable">
+            <thead><tr><th>#</th><th>A</th><th>B</th><th>C</th><th>F</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. SQL SANDBOX -->
+    <section id="sql" class="sim-panel">
+      <h2 class="panel-title">SQL Academy Sandbox</h2>
+      <p class="panel-sub"><code>talabalar</code> jadvali ustida <code>SELECT</code>, <code>WHERE</code>, <code>ORDER BY</code> va <code>GROUP BY</code> so‘rovlarini bajaring.</p>
+      <div class="grid-2">
+        <div class="card">
+          <h4>SQL Editor</h4>
+          <label>Tezkor so‘rovlar:</label>
+          <div style="display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:.65rem;">
+            <button class="secondary" onclick="setSql('SELECT * FROM talabalar')">Hammasi</button>
+            <button class="secondary" onclick="setSql('SELECT * FROM talabalar WHERE ball >= 85')">ball >= 85</button>
+            <button class="secondary" onclick="setSql('SELECT * FROM talabalar WHERE guruh = F-KI-101')">F-KI-101</button>
+            <button class="secondary" onclick="setSql('SELECT * FROM talabalar ORDER BY ball DESC')">ORDER BY ball DESC</button>
+            <button class="secondary" onclick="setSql('SELECT guruh, COUNT(*), AVG(ball) FROM talabalar GROUP BY guruh')">GROUP BY guruh</button>
+          </div>
+          <textarea id="sqlInput" rows="3">SELECT * FROM talabalar</textarea>
+          <button style="margin-top:.75rem;" onclick="runSql()">▶ So‘rovni bajarish</button>
+          <p id="sqlMsg" style="font-size:.82rem;color:var(--accent2);margin-top:.5rem;"></p>
+        </div>
+
+        <div class="card">
+          <h4>Natijalar jadvali</h4>
+          <table id="sqlTable"></table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. ELEKTRONIKA & MANTIQ -->
+    <section id="electronics" class="sim-panel">
+      <h2 class="panel-title">Elektronika & Mantiqiy elementlar Lab</h2>
+      <p class="panel-sub">Ohm qonuni, zanjir quvvati hamda asosiy mantiqiy elementlar (AND, OR, XOR, NAND, NOR) simulyatori.</p>
+      <div class="grid-2">
+        <div class="card">
+          <h4>Ohm qonuni va yuklama</h4>
+          <label>Kuchlanish U (Volt): <b id="elVVal">12</b> V</label>
+          <input type="range" id="elV" min="1" max="220" value="12" oninput="calcOhm()">
+
+          <label>Qarshilik R₁ (Om): <b id="elRVal">4</b> Ω</label>
+          <input type="range" id="elR" min="1" max="100" value="4" oninput="calcOhm()">
+
+          <div class="stat-row">
+            <div class="stat"><div class="val" id="elI">0 A</div><div class="lbl">Tok kuchi (I = U/R)</div></div>
+            <div class="stat"><div class="val" id="elP">0 W</div><div class="lbl">Quvvat (P = U·I)</div></div>
+          </div>
+
+          <div style="display:flex;align-items:center;gap:1rem;margin-top:1.1rem;background:var(--bg);padding:.8rem;border-radius:10px;border:1px solid var(--border);">
+            <div id="bulb" style="width:58px;height:58px;border-radius:50%;background:#334155;display:flex;align-items:center;justify-content:center;font-size:1.6rem;transition:.25s;flex-shrink:0;">💡</div>
+            <div>
+              <div style="font-weight:600;font-size:.9rem;">Yuklama holati</div>
+              <div id="bulbText" style="font-size:.82rem;color:var(--muted);"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h4>Mantiqiy elementlar (Logic Gates)</h4>
+          <div style="display:flex;gap:.75rem;margin-bottom:.75rem;">
+            <button id="btnInA" class="toggle-btn on" style="flex:1" onclick="toggleGate('A')">Kirish A = 1</button>
+            <button id="btnInB" class="toggle-btn" style="flex:1" onclick="toggleGate('B')">Kirish B = 0</button>
+          </div>
+          <div class="gate-grid" id="gateOutputs"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. ALGORITMLAR & TO'LQIN -->
+    <section id="algo" class="sim-panel">
+      <h2 class="panel-title">Algoritmlar & Signal to‘lqini vizualizatori</h2>
+      <p class="panel-sub">Saralash algoritmlarini (Bubble Sort, Selection Sort) qadam-baqadam ko‘ring va sinusoida to‘lqinini sozlang.</p>
+      <div class="grid-2">
+        <div class="card">
+          <h4>Saralash vizualizatori</h4>
+          <div style="display:flex;gap:.5rem;flex-wrap:wrap;" class="no-print">
+            <select id="algoType" style="width:auto;">
+              <option value="bubble">Bubble Sort</option>
+              <option value="selection">Selection Sort</option>
+            </select>
+            <button class="secondary" onclick="genBars()">Yangi massiv</button>
+            <button onclick="runSort()">▶ Saralash</button>
+          </div>
+          <div id="bars" class="bars"></div>
+        </div>
+
+        <div class="card">
+          <h4>Sinusoida to‘lqin (y = A · sin(2πft + φ))</h4>
+          <label>Amplituda A: <b id="wvAVal">1.0</b></label>
+          <input type="range" id="wvA" min="0.2" max="2" step="0.1" value="1" oninput="drawWave()">
+          <label>Chastota f: <b id="wvFVal">3</b> Hz</label>
+          <input type="range" id="wvF" min="1" max="10" step="1" value="3" oninput="drawWave()">
+          <canvas id="waveCanvas" width="500" height="175"></canvas>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+  function openTab(id, btn) {
+    document.querySelectorAll('.sim-panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    btn.classList.add('active');
+    if (id === 'telecom') calcTelecom();
+    if (id === 'algo') drawWave();
+  }
+
+  function printReport() {
+    const name = document.getElementById('studentName').value || 'Kiritilmagan';
+    const grp = document.getElementById('studentGroup').value || 'Kiritilmagan';
+    const activeTitle = document.querySelector('.sim-panel.active .panel-title').textContent;
+    document.getElementById('printMeta').textContent =
+      `Talaba: ${name} | Guruh: ${grp} | Modul: ${activeTitle} | Sana: ${new Date().toLocaleDateString('uz-UZ')}`;
+    window.print();
+  }
+
+  /* 1. TELECOM */
+  function calcTelecom() {
+    const d = +document.getElementById('tcDist').value;
+    const f = +document.getElementById('tcFreq').value;
+    const tx = +document.getElementById('tcTx').value;
+    const obs = +document.getElementById('tcObs').value;
+    const pol = +document.getElementById('tcPol').value;
+
+    document.getElementById('tcDistVal').textContent = d;
+    document.getElementById('tcFreqVal').textContent = f;
+    document.getElementById('tcTxVal').textContent = tx;
+    document.getElementById('tcObsVal').textContent = obs;
+
+    const fspl = 20 * Math.log10(d / 1000) + 20 * Math.log10(f) + 32.44;
+    const rx = tx - fspl - obs * 8 - pol;
+    const maxFspl = tx - (-95) - obs * 8 - pol;
+    const maxDkm = Math.pow(10, (maxFspl - 20 * Math.log10(f) - 32.44) / 20);
+
+    document.getElementById('tcFspl').textContent = fspl.toFixed(1) + ' dB';
+    document.getElementById('tcRx').textContent = rx.toFixed(1) + ' dBm';
+    document.getElementById('tcQual').textContent =
+      rx > -70 ? 'A’lo' : rx > -85 ? 'Yaxshi' : rx > -95 ? 'Kuchsiz' : 'Yo‘q';
+    document.getElementById('tcRad').textContent = Math.max(0, Math.min(50000, Math.round(maxDkm * 1000))) + ' m';
+
+    const c = document.getElementById('tcCanvas');
+    const ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, c.width, c.height);
+    ctx.strokeStyle = '#334155';
+    ctx.beginPath(); ctx.moveTo(42, 12); ctx.lineTo(42, 200); ctx.lineTo(500, 200); ctx.stroke();
+
+    // Threshold line (-95 dBm)
+    const ty = Math.min(200, Math.max(15, 200 - ((-95 + 120) / 130) * 185));
+    ctx.setLineDash([4, 4]);
+    ctx.strokeStyle = '#f43f5e';
+    ctx.beginPath(); ctx.moveTo(42, ty); ctx.lineTo(500, ty); ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    for (let x = 0; x <= 455; x += 5) {
+      const dist = 10 + (x / 455) * 1990;
+      const loss = 20 * Math.log10(dist / 1000) + 20 * Math.log10(f) + 32.44 + obs * 8 + pol;
+      const sig = tx - loss;
+      const y = Math.min(200, Math.max(15, 200 - ((sig + 120) / 130) * 185));
+      if (x === 0) ctx.moveTo(42 + x, y); else ctx.lineTo(42 + x, y);
+    }
+    ctx.stroke();
+
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '11px sans-serif';
+    ctx.fillText('10 m', 36, 218);
+    ctx.fillText('2000 m', 462, 218);
+    ctx.fillStyle = '#f43f5e';
+    ctx.fillText('-95 dBm chegara', 48, ty - 5);
+  }
+
+  /* 2. BOOLEAN & K-MAP */
+  function calcBool() {
+    const expr = document.getElementById('boolExpr').value;
+    const tbody = document.querySelector('#boolTable tbody');
+    const kbody = document.querySelector('#kmapTable tbody');
+    tbody.innerHTML = ''; kbody.innerHTML = '';
+    const mins = [];
+    const vals = [];
+    try {
+      const fn = new Function('A', 'B', 'C', `return (${expr}) ? 1 : 0;`);
+      for (let i = 0; i < 8; i++) {
+        const A = (i >> 2) & 1, B = (i >> 1) & 1, C = i & 1;
+        const F = fn(A, B, C);
+        vals[i] = F;
+        if (F === 1) mins.push(i);
+        tbody.innerHTML += `<tr><td>m${i}</td><td>${A}</td><td>${B}</td><td>${C}</td><td style="color:${F ? '#10b981' : '#f43f5e'};font-weight:700">${F}</td></tr>`;
+      }
+      document.getElementById('minterms').textContent = 'Σm(' + mins.join(', ') + ')';
+      const order = [0, 1, 3, 2]; // Gray code for BC: 00, 01, 11, 10
+      [0, 1].forEach(A => {
+        const cells = order.map(bc => {
+          const idx = (A << 2) | bc;
+          const v = vals[idx];
+          return `<td class="${v ? 'one' : 'zero'}" title="m${idx}">${v}</td>`;
+        }).join('');
+        kbody.innerHTML += `<tr><th>${A}</th>${cells}</tr>`;
+      });
+    } catch {
+      document.getElementById('minterms').textContent = 'Ifoda xato!';
+    }
+  }
+
+  /* 3. SQL SANDBOX */
+  const db = [
+    { id: 1, ism: 'Abdulloh', guruh: 'F-KI-101', ball: 95 },
+    { id: 2, ism: 'Shohjahon', guruh: 'F-KI-101', ball: 90 },
+    { id: 3, ism: 'Asadbek', guruh: 'F-KI-102', ball: 82 },
+    { id: 4, ism: 'Diyorbek', guruh: 'F-KI-102', ball: 76 },
+    { id: 5, ism: 'Sarvinoz', guruh: 'F-KI-101', ball: 88 },
+    { id: 6, ism: 'Xurshidjon', guruh: 'F-KI-103', ball: 91 }
+  ];
+  function setSql(q) { document.getElementById('sqlInput').value = q; runSql(); }
+  function runSql() {
+    const q = document.getElementById('sqlInput').value.trim();
+    const t = document.getElementById('sqlTable');
+    if (/GROUP\s+BY\s+guruh/i.test(q)) {
+      const grp = {};
+      db.forEach(r => {
+        if (!grp[r.guruh]) grp[r.guruh] = [];
+        grp[r.guruh].push(r.ball);
+      });
+      const rows = Object.entries(grp).map(([g, arr]) =>
+        `<tr><td>${g}</td><td>${arr.length}</td><td>${(arr.reduce((a,b)=>a+b,0)/arr.length).toFixed(1)}</td></tr>`
+      ).join('');
+      t.innerHTML = '<tr><th>Guruh</th><th>COUNT(*)</th><th>AVG(ball)</th></tr>' + rows;
+      document.getElementById('sqlMsg').textContent = `Guruhlangan natija: ${Object.keys(grp).length} ta guruh`;
+      return;
+    }
+
+    let res = [...db];
+    const mBall = q.match(/WHERE\s+ball\s*>=\s*(\d+)/i);
+    const mGrp = q.match(/WHERE\s+guruh\s*=\s*['"]?([\w-]+)['"]?/i);
+    if (mBall) res = res.filter(r => r.ball >= +mBall[1]);
+    if (mGrp) res = res.filter(r => r.guruh.toLowerCase() === mGrp[1].toLowerCase());
+    if (/ORDER\s+BY\s+ball\s+DESC/i.test(q)) res.sort((a, b) => b.ball - a.ball);
+    if (/ORDER\s+BY\s+ball\s+ASC/i.test(q)) res.sort((a, b) => a.ball - b.ball);
+
+    t.innerHTML = '<tr><th>ID</th><th>Ism</th><th>Guruh</th><th>Ball</th></tr>' +
+      res.map(r => `<tr><td>${r.id}</td><td>${r.ism}</td><td>${r.guruh}</td><td>${r.ball}</td></tr>`).join('');
+    document.getElementById('sqlMsg').textContent = `Topildi: ${res.length} ta yozuv`;
+  }
+
+  /* 4. OHM & GATES */
+  function calcOhm() {
+    const U = +document.getElementById('elV').value;
+    const R = +document.getElementById('elR').value;
+    document.getElementById('elVVal').textContent = U;
+    document.getElementById('elRVal').textContent = R;
+    const I = U / R, P = U * I;
+    document.getElementById('elI').textContent = I.toFixed(2) + ' A';
+    document.getElementById('elP').textContent = P.toFixed(1) + ' W';
+    const bulb = document.getElementById('bulb');
+    const txt = document.getElementById('bulbText');
+    const glow = Math.min(1, P / 100);
+    bulb.style.background = `rgba(250, 204, 21, ${0.15 + glow * 0.85})`;
+    bulb.style.boxShadow = `0 0 ${8 + glow * 35}px rgba(250, 204, 21, ${glow})`;
+    txt.textContent = P > 150 ? 'Yuqori quvvat — qizib ketish xavfi!' : 'Normal ish rejimi';
+  }
+
+  let gA = 1, gB = 0;
+  function toggleGate(which) {
+    if (which === 'A') gA = gA ? 0 : 1;
+    else gB = gB ? 0 : 1;
+    const bA = document.getElementById('btnInA');
+    const bB = document.getElementById('btnInB');
+    bA.textContent = `Kirish A = ${gA}`; bA.classList.toggle('on', gA === 1);
+    bB.textContent = `Kirish B = ${gB}`; bB.classList.toggle('on', gB === 1);
+    renderGates();
+  }
+  function renderGates() {
+    const gates = [
+      ['AND (A·B)', gA & gB],
+      ['OR (A+B)', gA | gB],
+      ['XOR (A⊕B)', gA ^ gB],
+      ['NAND', !(gA & gB) ? 1 : 0],
+      ['NOR', !(gA | gB) ? 1 : 0],
+      ['NOT A', gA ? 0 : 1]
+    ];
+    document.getElementById('gateOutputs').innerHTML = gates.map(([n, v]) => `
+      <div class="stat">
+        <div class="val" style="color:${v ? '#10b981' : '#f43f5e'}">${v}</div>
+        <div class="lbl">${n}</div>
+      </div>
+    `).join('');
+  }
+
+  /* 5. ALGO & WAVE */
+  let arr = [], sorting = false;
+  function genBars() {
+    sorting = false;
+    arr = Array.from({ length: 12 }, () => Math.floor(Math.random() * 82) + 18);
+    renderBars();
+  }
+  function renderBars(active = [], sorted = []) {
+    document.getElementById('bars').innerHTML = arr.map((v, i) => {
+      let cls = 'bar';
+      if (active.includes(i)) cls += ' active';
+      else if (sorted.includes(i)) cls += ' sorted';
+      return `<div class="${cls}" style="height:${v}%">${v}</div>`;
+    }).join('');
+  }
+  async function runSort() {
+    if (sorting) return;
+    sorting = true;
+    const type = document.getElementById('algoType').value;
+    const n = arr.length, done = [];
+    if (type === 'bubble') {
+      for (let i = 0; i < n && sorting; i++) {
+        for (let j = 0; j < n - i - 1 && sorting; j++) {
+          renderBars([j, j + 1], done);
+          await new Promise(r => setTimeout(r, 110));
+          if (arr[j] > arr[j + 1]) {
+            [arr[j], arr[j + 1]] = [arr[j + 1], arr[j]];
+            renderBars([j, j + 1], done);
+            await new Promise(r => setTimeout(r, 110));
+          }
+        }
+        done.push(n - i - 1);
+      }
+    } else {
+      for (let i = 0; i < n && sorting; i++) {
+        let min = i;
+        for (let j = i + 1; j < n && sorting; j++) {
+          renderBars([min, j], done);
+          await new Promise(r => setTimeout(r, 110));
+          if (arr[j] < arr[min]) min = j;
+        }
+        [arr[i], arr[min]] = [arr[min], arr[i]];
+        done.push(i);
+      }
+    }
+    renderBars([], Array.from({ length: n }, (_, k) => k));
+    sorting = false;
+  }
+
+  function drawWave() {
+    const A = +document.getElementById('wvA').value;
+    const f = +document.getElementById('wvF').value;
+    document.getElementById('wvAVal').textContent = A.toFixed(1);
+    document.getElementById('wvFVal').textContent = f;
+    const c = document.getElementById('waveCanvas');
+    const ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, c.width, c.height);
+    const mid = c.height / 2;
+    ctx.strokeStyle = '#334155';
+    ctx.beginPath(); ctx.moveTo(0, mid); ctx.lineTo(c.width, mid); ctx.stroke();
+    ctx.strokeStyle = '#10b981';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    for (let x = 0; x < c.width; x++) {
+      const y = mid - Math.sin((x / c.width) * Math.PI * 2 * f) * (A * 38);
+      if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+
+  // Ishga tushirish
+  calcTelecom();
+  calcBool();
+  runSql();
+  calcOhm();
+  renderGates();
+  genBars();
+  drawWave();
+</script>
+</body>
+</html>
+“EngiLab-Hub.html” ko‘rsatilmoqda.
