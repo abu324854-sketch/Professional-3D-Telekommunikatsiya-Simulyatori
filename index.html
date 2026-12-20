@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>EngiLab Hub Pro v4 — O‘qituvchi & Talaba 3D Laboratoriya Platformasi</title>
+  <title>EngiLab Hub Pro v5 — Real PostgreSQL (PGlite) & 3D Laboratoriya Platformasi</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <style>
     :root {
@@ -14,6 +14,7 @@
       --muted: #94a3b8;
       --accent: #38bdf8;
       --accent2: #10b981;
+      --pg: #60a5fa;
       --warn: #f59e0b;
       --danger: #f43f5e;
       --border: rgba(148, 163, 184, 0.16);
@@ -38,7 +39,7 @@
     .student-bar { display: flex; flex-wrap: nowrap; gap: .45rem; align-items: center; }
     .student-bar input {
       background: var(--bg); border: 1px solid var(--border); color: var(--text);
-      padding: .44rem .7rem; border-radius: 8px; font-size: .8rem; width: 160px; outline: none;
+      padding: .44rem .7rem; border-radius: 8px; font-size: .8rem; width: 155px; outline: none;
     }
     .student-bar input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(56,189,248,.15); }
     button {
@@ -46,7 +47,8 @@
       border-radius: 8px; font-weight: 700; cursor: pointer; font-size: .8rem; transition: .18s; white-space: nowrap;
       display: inline-flex; align-items: center; gap: .35rem;
     }
-    button:hover { filter: brightness(1.1); transform: translateY(-1px); }
+    button:hover:not(:disabled) { filter: brightness(1.1); transform: translateY(-1px); }
+    button:disabled { opacity: .55; cursor: not-allowed; }
     button.secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); font-weight: 600; }
     button.success { background: var(--accent2); color: #022c22; }
     button.warn { background: var(--warn); color: #451a03; }
@@ -93,22 +95,30 @@
     @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
 
     .panel-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: .75rem; margin-bottom: 1.05rem; }
-    .panel-title { font-size: 1.42rem; font-weight: 700; letter-spacing: -0.02em; }
+    .panel-title { font-size: 1.42rem; font-weight: 700; letter-spacing: -0.02em; display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
     .panel-sub { color: var(--muted); font-size: .86rem; margin-top: .18rem; }
 
-    /* LESSON / THEORY BAR */
+    .pg-pill {
+      display: inline-flex; align-items: center; gap: .4rem; font-size: .74rem; font-weight: 700;
+      padding: .25rem .65rem; border-radius: 99px; border: 1px solid rgba(96,165,250,.35);
+      background: rgba(96,165,250,.12); color: #93c5fd;
+    }
+    .pg-pill.ready { border-color: rgba(16,185,129,.45); background: rgba(16,185,129,.14); color: #34d399; }
+    .pg-pill.err { border-color: rgba(244,63,94,.45); background: rgba(244,63,94,.14); color: #fda4af; }
+
     .theory-box {
       background: linear-gradient(90deg, rgba(129,140,248,.12), rgba(56,189,248,.06));
       border: 1px solid rgba(129,140,248,.32); border-radius: 12px;
       padding: .85rem 1.1rem; margin-bottom: 1rem; font-size: .84rem; line-height: 1.5;
     }
-    .theory-box summary { cursor: pointer; font-weight: 700; color: #a5b4fc; outline: none; display: flex; justify-content: space-between; }
+    .theory-box summary { cursor: pointer; font-weight: 700; color: #a5b4fc; outline: none; }
     .theory-body { margin-top: .55rem; color: var(--text); display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: .75rem; }
     .formula-pill { background: var(--bg); border: 1px solid var(--border); padding: .45rem .7rem; border-radius: 8px; font-family: ui-monospace, monospace; color: var(--accent); font-size: .8rem; }
 
     .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 1rem; margin-bottom: 1rem; }
+    .grid-sql { display: grid; grid-template-columns: 1.05fr 1fr; gap: 1rem; margin-bottom: 1rem; }
     .grid-telecom { display: grid; grid-template-columns: 360px 1fr; gap: 1rem; margin-bottom: 1rem; }
-    @media (max-width: 1120px) { .grid-telecom { grid-template-columns: 1fr; } }
+    @media (max-width: 1120px) { .grid-telecom, .grid-sql { grid-template-columns: 1fr; } }
 
     .card {
       background: var(--surface); border: 1px solid var(--border);
@@ -122,7 +132,27 @@
       width: 100%; background: var(--bg); border: 1px solid var(--border);
       color: var(--text); padding: .48rem .62rem; border-radius: 8px; font-size: .85rem; outline: none;
     }
+    textarea.sql-editor {
+      font-family: ui-monospace, 'Cascadia Code', 'Fira Code', Consolas, monospace;
+      font-size: .86rem; line-height: 1.55; min-height: 165px; resize: vertical; tab-size: 2;
+      color: #e2e8f0; background: #040811; border-color: rgba(96,165,250,.28);
+    }
+    textarea.sql-editor:focus { border-color: var(--pg); box-shadow: 0 0 0 3px rgba(96,165,250,.15); }
     input[type="range"] { padding: 0; accent-color: var(--accent); cursor: pointer; height: 6px; }
+
+    .schema-list { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: .75rem; }
+    .schema-chip {
+      font-family: ui-monospace, monospace; font-size: .74rem; padding: .28rem .6rem;
+      border-radius: 7px; background: var(--bg); border: 1px solid var(--border); color: #93c5fd; cursor: pointer;
+    }
+    .schema-chip:hover { border-color: var(--pg); color: #fff; }
+
+    .sql-out-wrap { overflow-x: auto; max-height: 360px; overflow-y: auto; border: 1px solid var(--border); border-radius: 10px; background: #040811; }
+    .sql-console {
+      font-family: ui-monospace, monospace; font-size: .8rem; padding: .75rem .9rem;
+      color: #34d399; white-space: pre-wrap; word-break: break-word;
+    }
+    .sql-console.err { color: #fda4af; }
 
     .stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: .55rem; margin-top: .9rem; }
     .stat { background: var(--bg); border: 1px solid var(--border); padding: .68rem .48rem; border-radius: 10px; text-align: center; }
@@ -140,11 +170,12 @@
 
     canvas.plot { width: 100%; height: 220px; background: var(--bg); border-radius: 10px; border: 1px solid var(--border); display: block; margin-top: .5rem; }
 
-    table { width: 100%; border-collapse: collapse; margin-top: .6rem; font-size: .83rem; }
-    th, td { border: 1px solid var(--border); padding: .46rem .52rem; text-align: center; }
-    th { background: var(--bg); color: var(--accent); font-weight: 600; }
+    table { width: 100%; border-collapse: collapse; font-size: .82rem; }
+    th, td { border: 1px solid var(--border); padding: .48rem .55rem; text-align: left; }
+    th { background: var(--surface); color: var(--accent); font-weight: 600; position: sticky; top: 0; }
     tr:nth-child(even) td { background: rgba(255,255,255,.018); }
 
+    .kmap-table th, .kmap-table td { text-align: center; }
     .kmap-table td.one { background: rgba(16,185,129,.22); color: #34d399; font-weight: 700; }
     .kmap-table td.zero { background: rgba(244,63,94,.08); color: #fda4af; }
 
@@ -179,9 +210,9 @@
 <body>
 
 <header>
-  <div class="logo">⚡ <span>EngiLab Hub</span> <span class="pro-tag">EdTech Pro v4</span></div>
+  <div class="logo">⚡ <span>EngiLab Hub</span> <span class="pro-tag">PostgreSQL v5</span></div>
   <div class="student-bar">
-    <button class="secondary" id="projBtn" onclick="toggleProjector()">🖥️ Dars / Proyektor rejimi</button>
+    <button class="secondary" id="projBtn" onclick="toggleProjector()">🖥️ Dars rejimi</button>
     <input type="text" id="studentName" placeholder="F.I.Sh (hisobot uchun)">
     <input type="text" id="studentGroup" placeholder="Guruh (mas. F-KI-101)">
     <button class="success" onclick="printReport()">📄 PDF Hisobot</button>
@@ -193,13 +224,13 @@
     <h3>Fanlar kesimida</h3>
     <button class="nav-btn active" onclick="openTab('telecom', this)">📡 Telekommunikatsiya <span class="badge" id="bdg-tc">3D</span></button>
     <button class="nav-btn" onclick="openTab('discrete', this)">🧮 Diskret tuzilmalar <span class="badge" id="bdg-bool">K-Map</span></button>
-    <button class="nav-btn" onclick="openTab('sql', this)">🗄️ Ma’lumotlar bazasi <span class="badge" id="bdg-sql">SQL</span></button>
+    <button class="nav-btn" onclick="openTab('sql', this)">🐘 PostgreSQL Lab <span class="badge" id="bdg-sql">PG</span></button>
     <button class="nav-btn" onclick="openTab('electronics', this)">🔌 Elektronika & Mantiq <span class="badge" id="bdg-el">Ohm</span></button>
     <button class="nav-btn" onclick="openTab('algo', this)">📊 Algoritmlar & To‘lqin <span class="badge" id="bdg-algo">Sort</span></button>
 
     <div class="sidebar-box">
       <b style="color:var(--text);">TMI Farg‘ona filiali</b><br>
-      Dars o‘tish (ma’ruza & amaliyot) uchun mo‘ljallangan 3D interaktiv laboratoriya platformasi.
+      Haqiqiy PostgreSQL (PGlite WASM) dvigateli va 3D simulyatorlar.
       <div class="progress-wrap">
         <div style="display:flex;justify-content:space-between;font-size:.74rem;color:var(--text);font-weight:700;">
           <span>Baholash (100 ball)</span>
@@ -212,7 +243,7 @@
 
   <main>
     <div class="print-header" id="printHeader">
-      <h2>EngiLab Hub Pro v4 — Laboratoriya ishi hisoboti</h2>
+      <h2>EngiLab Hub Pro v5 — Laboratoriya ishi hisoboti</h2>
       <p id="printMeta"></p>
     </div>
 
@@ -224,7 +255,6 @@
           <p class="panel-sub">Real-vaqtda 3D baza stansiyasi, shahar binolari (8 dB/bino yo‘qotish), FSPL va qutblanish (E/H/S) tahlili.</p>
         </div>
       </div>
-
       <details class="theory-box" open>
         <summary>📖 O‘qituvchi uchun qisqa nazariya va formula</summary>
         <div class="theory-body">
@@ -233,35 +263,28 @@
           <div class="formula-pill">Rx = Tx - FSPL - (N_bino × 8 dB) - L_pol</div>
         </div>
       </details>
-
       <div class="grid-telecom">
         <div class="card">
           <h4>Baza stansiyasi parametrlari</h4>
           <label><span>Masofa (d):</span> <b id="tcDistVal">250 m</b></label>
           <input type="range" id="tcDist" min="20" max="2000" value="250" oninput="calcTelecom()">
-
           <label><span>Chastota (f):</span> <b id="tcFreqVal">2400 MHz</b></label>
           <input type="range" id="tcFreq" min="700" max="5800" step="100" value="2400" oninput="calcTelecom()">
-
           <label><span>Uzatgich quvvati (Tx):</span> <b id="tcTxVal">20 dBm</b></label>
           <input type="range" id="tcTx" min="5" max="46" value="20" oninput="calcTelecom()">
-
           <label><span>Yo‘ldagi binolar soni (×8 dB):</span> <b id="tcObsVal">2 ta</b></label>
           <input type="range" id="tcObs" min="0" max="8" value="2" oninput="calcTelecom()">
-
           <label><span>Qutblanish mosligi (E/H/S):</span></label>
           <select id="tcPol" onchange="calcTelecom()">
             <option value="0">Mos (E–E / H–H) — 0 dB</option>
             <option value="3">Sirkulyar / aralash (S) — 3 dB</option>
             <option value="20">Kesishgan (E–H) — 20 dB</option>
           </select>
-
           <div class="stat-row">
             <div class="stat"><div class="val" id="tcFspl">0 dB</div><div class="lbl">FSPL yo‘qotish</div></div>
             <div class="stat"><div class="val" id="tcRx">0 dBm</div><div class="lbl">Qabul signali</div></div>
             <div class="stat"><div class="val" id="tcQual">-</div><div class="lbl">Aloqa sifati</div></div>
           </div>
-
           <div class="task-box">
             <h5>🧪 Amaliy topshiriq #1 <span>20 ball</span></h5>
             <p>Shahar rejimida <b>4 ta bino</b> to‘sig‘i bilan <b>2400 MHz</b> da aloqa sifati <b>“Yaxshi”</b> (Rx ≥ -85 dBm) bo‘lishi uchun uzatgich quvvatini (Tx) sozlang.</p>
@@ -269,7 +292,6 @@
             <div id="tcTaskMsg" class="task-feedback"></div>
           </div>
         </div>
-
         <div style="display:flex;flex-direction:column;gap:1rem;">
           <div class="card" style="padding:.85rem;">
             <h4 style="margin-bottom:.5rem;">3D Radio tarqalish sahnasi (Three.js)</h4>
@@ -291,15 +313,6 @@
           <p class="panel-sub">3 o‘zgaruvchili (A, B, C) mantiqiy ifodalar uchun rostlik jadvali, mintermlar va Gray kodi bo‘yicha K-Map.</p>
         </div>
       </div>
-
-      <details class="theory-box">
-        <summary>📖 O‘qituvchi uchun qisqa nazariya (Gray kodi & K-Map)</summary>
-        <div class="theory-body">
-          <div>Karno xaritasida qo‘shni ustunlar faqat <b>1 bit</b> ga farq qilishi uchun <b>Gray kodi</b> (00, 01, 11, 10) ishlatiladi.</div>
-          <div class="formula-pill">Σm(i) — F(A,B,C) = 1 bo‘lgan qatorlar indeksi</div>
-        </div>
-      </details>
-
       <div class="grid-2">
         <div class="card">
           <h4>Mantiqiy ifoda</h4>
@@ -312,14 +325,12 @@
           </select>
           <label><span>Qo‘lda kiritish (<code>&&</code>, <code>||</code>, <code>!</code>, <code>^</code>):</span></label>
           <input type="text" id="boolExpr" value="(A && B) || !C" oninput="calcBool()">
-
           <h4 style="margin-top:1.15rem;">Karno xaritasi (A \ BC — Gray kodi)</h4>
           <table class="kmap-table" id="kmapTable">
             <thead><tr><th>A \ BC</th><th>00</th><th>01</th><th>11</th><th>10</th></tr></thead>
             <tbody></tbody>
           </table>
           <p style="font-size:.82rem;color:var(--muted);margin-top:.65rem;">Mintermlar: <b id="minterms" style="color:var(--accent2)"></b></p>
-
           <div class="task-box">
             <h5>🧪 Amaliy topshiriq #2 <span>20 ball</span></h5>
             <p>Shunday mantiqiy ifoda tuzingki, uning mintermlari soni aniq <b>2 ta</b> bo‘lsin (masalan, <code>(A ^ B) && C</code>).</p>
@@ -334,47 +345,67 @@
       </div>
     </section>
 
-    <!-- 3. SQL SANDBOX -->
+    <!-- 3. REAL POSTGRESQL (PGLITE WASM) -->
     <section id="sql" class="sim-panel">
       <div class="panel-head">
         <div>
-          <h2 class="panel-title">SQL Academy Sandbox</h2>
-          <p class="panel-sub"><code>talabalar</code> jadvali ustida <code>SELECT</code>, <code>WHERE</code>, <code>ORDER BY</code> va <code>GROUP BY</code> so‘rovlarini bajaring.</p>
+          <h2 class="panel-title">
+            PostgreSQL 16 Interactive Lab
+            <span class="pg-pill" id="pgStatus">⏳ PGlite yuklanmoqda...</span>
+          </h2>
+          <p class="panel-sub">Brauzer ichida ishlaydigan haqiqiy PostgreSQL dvigateli: <code>CREATE TABLE</code>, <code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code>, <code>JOIN</code>, <code>CTE (WITH)</code>, <code>WINDOW</code>, <code>INDEX</code>, <code>JSONB</code> va <code>EXPLAIN</code>.</p>
         </div>
       </div>
 
-      <details class="theory-box">
-        <summary>📖 O‘qituvchi uchun qisqa nazariya (SQL agregat funksiyalari)</summary>
+      <details class="theory-box" open>
+        <summary>📖 Mavjud jadvallar (sxema) — bosib so‘rov yozing</summary>
         <div class="theory-body">
-          <div><b>GROUP BY</b> ma’lumotlarni ustun qiymatlari bo‘yicha guruhlab, har bir guruh uchun <b>COUNT(*)</b> va <b>AVG()</b> hisoblash imkonini beradi.</div>
-          <div class="formula-pill">SELECT guruh, COUNT(*), AVG(ball) FROM talabalar GROUP BY guruh</div>
+          <div class="schema-list" style="grid-column:1/-1;margin:0;">
+            <span class="schema-chip" onclick="insertSnippet('SELECT * FROM talabalar ORDER BY id;')">talabalar (id, ism, guruh_id, ball, metadata)</span>
+            <span class="schema-chip" onclick="insertSnippet('SELECT * FROM guruhlar ORDER BY id;')">guruhlar (id, nomi, kurs)</span>
+            <span class="schema-chip" onclick="insertSnippet('SELECT * FROM fanlar ORDER BY id;')">fanlar (id, nomi, kredit)</span>
+            <span class="schema-chip" onclick="insertSnippet('SELECT * FROM baholar ORDER BY id;')">baholar (id, talaba_id, fan_id, ball)</span>
+          </div>
         </div>
       </details>
 
-      <div class="grid-2">
+      <div class="grid-sql">
         <div class="card">
-          <h4>SQL Editor</h4>
+          <h4>PostgreSQL Query Editor</h4>
           <div style="display:flex;flex-wrap:wrap;gap:.38rem;margin-bottom:.6rem;">
-            <button class="secondary" onclick="setSql('SELECT * FROM talabalar')">Hammasi</button>
-            <button class="secondary" onclick="setSql('SELECT * FROM talabalar WHERE ball >= 85')">ball >= 85</button>
-            <button class="secondary" onclick="setSql('SELECT * FROM talabalar WHERE guruh = F-KI-101')">F-KI-101</button>
-            <button class="secondary" onclick="setSql('SELECT * FROM talabalar ORDER BY ball DESC')">ORDER BY DESC</button>
-            <button class="secondary" onclick="setSql('SELECT guruh, COUNT(*), AVG(ball) FROM talabalar GROUP BY guruh')">GROUP BY guruh</button>
+            <button class="secondary" onclick="runPreset('SELECT t.id, t.ism, g.nomi AS guruh, t.ball FROM talabalar t JOIN guruhlar g ON g.id = t.guruh_id ORDER BY t.ball DESC;')">JOIN</button>
+            <button class="secondary" onclick="runPreset('SELECT g.nomi, COUNT(t.id) AS soni, ROUND(AVG(t.ball)::numeric, 1) AS ortacha FROM guruhlar g LEFT JOIN talabalar t ON t.guruh_id = g.id GROUP BY g.nomi ORDER BY ortacha DESC NULLS LAST;')">GROUP BY</button>
+            <button class="secondary" onclick="runPreset('SELECT ism, ball, RANK() OVER (ORDER BY ball DESC) AS orin FROM talabalar;')">Window (RANK)</button>
+            <button class="secondary" onclick="runPreset('WITH top_talaba AS (SELECT ism, ball FROM talabalar WHERE ball >= 88) SELECT * FROM top_talaba;')">CTE (WITH)</button>
+            <button class="secondary" onclick="runPreset('INSERT INTO talabalar (ism, guruh_id, ball, metadata) VALUES (\'Azizbek\', 1, 93, \'{\"city\":\"Vodil\"}\'::jsonb) RETURNING *;')">INSERT RETURNING</button>
+            <button class="secondary" onclick="resetPgDb()">♻️ Bazani tiklash</button>
           </div>
-          <textarea id="sqlInput" rows="3">SELECT * FROM talabalar</textarea>
-          <button style="margin-top:.7rem;" onclick="runSql()">▶ So‘rovni bajarish</button>
-          <p id="sqlMsg" style="font-size:.82rem;color:var(--accent2);margin-top:.48rem;"></p>
+
+          <textarea id="pgInput" class="sql-editor" spellcheck="false">SELECT g.nomi AS guruh, COUNT(t.id) AS talabalar_soni, ROUND(AVG(t.ball)::numeric, 1) AS ortacha_ball
+FROM guruhlar g
+LEFT JOIN talabalar t ON t.guruh_id = g.id
+GROUP BY g.nomi
+ORDER BY guruh;</textarea>
+
+          <div style="display:flex;gap:.5rem;margin-top:.7rem;flex-wrap:wrap;">
+            <button id="pgRunBtn" onclick="runPgQuery()">▶ So‘rovni bajarish (Ctrl+Enter)</button>
+            <button class="secondary" onclick="runPreset('EXPLAIN ANALYZE SELECT * FROM talabalar WHERE ball >= 85;')">EXPLAIN ANALYZE</button>
+          </div>
+          <div id="pgConsole" class="sql-console" style="margin-top:.65rem;border:1px solid var(--border);border-radius:9px;">Tayyor.</div>
 
           <div class="task-box">
             <h5>🧪 Amaliy topshiriq #3 <span>20 ball</span></h5>
-            <p>Har bir guruhdagi talabalar soni va o‘rtacha ballini <code>GROUP BY guruh</code> orqali chiqaring.</p>
-            <button class="warn no-print" style="margin-top:.5rem;" onclick="checkSqlTask()">Natijani tekshirish</button>
-            <div id="sqlTaskMsg" class="task-feedback"></div>
+            <p>Haqiqiy PostgreSQL da <code>JOIN</code> yoki <code>GROUP BY</code> so‘rovini bajaring (yoki o‘zingiz <code>INSERT</code> / <code>SELECT</code> yozing).</p>
+            <button class="warn no-print" style="margin-top:.5rem;" onclick="checkPgTask()">Natijani tekshirish</button>
+            <div id="pgTaskMsg" class="task-feedback"></div>
           </div>
         </div>
+
         <div class="card">
-          <h4>Natijalar jadvali</h4>
-          <table id="sqlTable"></table>
+          <h4>PostgreSQL Natijasi (Rows / Messages)</h4>
+          <div class="sql-out-wrap" id="pgResultWrap">
+            <table id="pgTable"></table>
+          </div>
         </div>
       </div>
     </section>
@@ -387,15 +418,6 @@
           <p class="panel-sub">Ohm qonuni, zanjir quvvati hamda asosiy mantiqiy elementlar (AND, OR, XOR, NAND, NOR, NOT) simulyatori.</p>
         </div>
       </div>
-
-      <details class="theory-box">
-        <summary>📖 O‘qituvchi uchun qisqa nazariya (Ohm qonuni)</summary>
-        <div class="theory-body">
-          <div>Zanjirdagi tok kuchi kuchlanishga to‘g‘ri proporsional, qarshilikka teskari proporsionaldir.</div>
-          <div class="formula-pill">I = U / R [Amper] &nbsp;|&nbsp; P = U · I [Vatt]</div>
-        </div>
-      </details>
-
       <div class="grid-2">
         <div class="card">
           <h4>Ohm qonuni va yuklama</h4>
@@ -403,17 +425,14 @@
           <input type="range" id="elV" min="1" max="220" value="12" oninput="calcOhm()">
           <label><span>Qarshilik R₁ (Om):</span> <b id="elRVal">4 Ω</b></label>
           <input type="range" id="elR" min="1" max="100" value="4" oninput="calcOhm()">
-
           <div class="stat-row">
             <div class="stat"><div class="val" id="elI">0 A</div><div class="lbl">Tok kuchi (I = U/R)</div></div>
             <div class="stat"><div class="val" id="elP">0 W</div><div class="lbl">Quvvat (P = U·I)</div></div>
           </div>
-
           <div style="display:flex;align-items:center;gap:1rem;margin-top:1rem;background:var(--bg);padding:.8rem;border-radius:10px;border:1px solid var(--border);">
             <div id="bulb" style="width:56px;height:56px;border-radius:50%;background:#334155;display:flex;align-items:center;justify-content:center;font-size:1.5rem;transition:.25s;flex-shrink:0;">💡</div>
             <div><div style="font-weight:600;font-size:.88rem;">Yuklama holati</div><div id="bulbText" style="font-size:.8rem;color:var(--muted);"></div></div>
           </div>
-
           <div class="task-box">
             <h5>🧪 Amaliy topshiriq #4 <span>20 ball</span></h5>
             <p>Zanjirda tok kuchi aniq <b>3.00 A</b> bo‘lishi uchun kuchlanish (U) va qarshilikni (R₁) moslang.</p>
@@ -440,15 +459,6 @@
           <p class="panel-sub">Saralash algoritmlarini (Bubble Sort, Selection Sort) qadam-baqadam ko‘ring va sinusoida to‘lqinini boshqaring.</p>
         </div>
       </div>
-
-      <details class="theory-box">
-        <summary>📖 O‘qituvchi uchun qisqa nazariya (Algoritmik murakkablik)</summary>
-        <div class="theory-body">
-          <div><b>Bubble Sort</b> va <b>Selection Sort</b> o‘quv algoritmlari bo‘lib, o‘rtacha va eng yomon holatda kvadratik vaqt oladi.</div>
-          <div class="formula-pill">Vaqt murakkabligi: O(n²) &nbsp;|&nbsp; Xotira: O(1)</div>
-        </div>
-      </details>
-
       <div class="grid-2">
         <div class="card">
           <h4>Saralash vizualizatori</h4>
@@ -461,7 +471,6 @@
             <button onclick="runSort()">▶ Saralash</button>
           </div>
           <div id="bars" class="bars"></div>
-
           <div class="task-box">
             <h5>🧪 Amaliy topshiriq #5 <span>20 ball</span></h5>
             <p>Ixtiyoriy saralash algoritmini ishga tushiring va massiv to‘liq o‘sish tartibida saralanishini kuting.</p>
@@ -480,6 +489,175 @@
     </section>
   </main>
 </div>
+
+<script type="module">
+  import { PGlite } from 'https://cdn.jsdelivr.net/npm/@electric-sql/pglite/dist/index.js';
+
+  let pg = null;
+  let lastPgSuccess = false;
+  let lastPgRowCount = 0;
+
+  const SEED_SQL = `
+    DROP TABLE IF EXISTS baholar CASCADE;
+    DROP TABLE IF EXISTS talabalar CASCADE;
+    DROP TABLE IF EXISTS fanlar CASCADE;
+    DROP TABLE IF EXISTS guruhlar CASCADE;
+
+    CREATE TABLE guruhlar (
+      id SERIAL PRIMARY KEY,
+      nomi VARCHAR(32) NOT NULL UNIQUE,
+      kurs INT NOT NULL CHECK (kurs BETWEEN 1 AND 6)
+    );
+
+    CREATE TABLE fanlar (
+      id SERIAL PRIMARY KEY,
+      nomi VARCHAR(80) NOT NULL,
+      kredit INT NOT NULL DEFAULT 4
+    );
+
+    CREATE TABLE talabalar (
+      id SERIAL PRIMARY KEY,
+      ism VARCHAR(80) NOT NULL,
+      guruh_id INT REFERENCES guruhlar(id) ON DELETE SET NULL,
+      ball INT NOT NULL CHECK (ball BETWEEN 0 AND 100),
+      metadata JSONB DEFAULT '{}'::jsonb
+    );
+
+    CREATE TABLE baholar (
+      id SERIAL PRIMARY KEY,
+      talaba_id INT REFERENCES talabalar(id) ON DELETE CASCADE,
+      fan_id INT REFERENCES fanlar(id) ON DELETE CASCADE,
+      ball INT NOT NULL
+    );
+
+    INSERT INTO guruhlar (nomi, kurs) VALUES
+      ('F-KI-101', 2),
+      ('F-KI-102', 2),
+      ('F-KI-103', 3);
+
+    INSERT INTO fanlar (nomi, kredit) VALUES
+      ('Telekommunikatsiya', 5),
+      ('Diskret tuzilmalar', 4),
+      ('Ma’lumotlar bazasi', 5);
+
+    INSERT INTO talabalar (ism, guruh_id, ball, metadata) VALUES
+      ('Abdulloh', 1, 95, '{"city":"Vodil","role":"lead"}'::jsonb),
+      ('Shohjahon', 1, 90, '{"city":"Fargona"}'::jsonb),
+      ('Asadbek', 2, 82, '{"city":"Quva"}'::jsonb),
+      ('Diyorbek', 2, 76, '{"city":"Margilon"}'::jsonb),
+      ('Sarvinoz', 1, 88, '{"city":"Fargona"}'::jsonb),
+      ('Xurshidjon', 3, 91, '{"city":"Qoqon"}'::jsonb);
+
+    INSERT INTO baholar (talaba_id, fan_id, ball) VALUES
+      (1, 1, 95), (1, 3, 96), (2, 2, 90), (3, 1, 82), (4, 3, 76), (5, 2, 88), (6, 3, 91);
+  `;
+
+  async function initPg() {
+    const pill = document.getElementById('pgStatus');
+    const btn = document.getElementById('pgRunBtn');
+    try {
+      pg = new PGlite();
+      await pg.exec(SEED_SQL);
+      pill.textContent = '🟢 PostgreSQL 16 (PGlite) tayyor';
+      pill.classList.add('ready');
+      btn.disabled = false;
+      await window.runPgQuery();
+    } catch (e) {
+      pill.textContent = '🔴 PGlite yuklanmadi';
+      pill.classList.add('err');
+      document.getElementById('pgConsole').classList.add('err');
+      document.getElementById('pgConsole').textContent = 'Xato: ' + e.message;
+    }
+  }
+
+  function renderPgRows(results) {
+    const tbl = document.getElementById('pgTable');
+    const cons = document.getElementById('pgConsole');
+    if (!Array.isArray(results) || results.length === 0) {
+      tbl.innerHTML = '';
+      cons.classList.remove('err');
+      cons.textContent = 'OK — so‘rov bajarildi (qatorlar qaytarilmadi).';
+      lastPgRowCount = 0;
+      return;
+    }
+    const last = results[results.length - 1];
+    const rows = last.rows || [];
+    lastPgRowCount = rows.length;
+    if (rows.length === 0) {
+      tbl.innerHTML = '<tr><td style="color:var(--muted)">0 ta qator</td></tr>';
+      cons.classList.remove('err');
+      cons.textContent = `OK — ${results.length} ta buyruq bajarildi, 0 ta qator.`;
+      return;
+    }
+    const cols = Object.keys(rows[0]);
+    tbl.innerHTML =
+      '<thead><tr>' + cols.map(c => `<th>${escapeHtml(c)}</th>`).join('') + '</tr></thead>' +
+      '<tbody>' + rows.map(r => '<tr>' + cols.map(c => {
+        const val = r[c];
+        const txt = (val !== null && typeof val === 'object') ? JSON.stringify(val) : String(val ?? 'NULL');
+        return `<td>${escapeHtml(txt)}</td>`;
+      }).join('') + '</tr>').join('') + '</tbody>';
+    cons.classList.remove('err');
+    cons.textContent = `OK — ${rows.length} ta qator qaytarildi (PostgreSQL PGlite).`;
+  }
+
+  function escapeHtml(s) {
+    return s.replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+  }
+
+  window.runPgQuery = async function () {
+    if (!pg) return;
+    const q = document.getElementById('pgInput').value.trim();
+    const cons = document.getElementById('pgConsole');
+    if (!q) return;
+    try {
+      const res = await pg.exec(q);
+      renderPgRows(res);
+      lastPgSuccess = true;
+    } catch (e) {
+      lastPgSuccess = false;
+      cons.classList.add('err');
+      cons.textContent = 'PostgreSQL ERROR: ' + e.message;
+      document.getElementById('pgTable').innerHTML = '';
+    }
+  };
+
+  window.runPreset = async function (sql) {
+    document.getElementById('pgInput').value = sql;
+    await window.runPgQuery();
+  };
+
+  window.insertSnippet = function (sql) {
+    document.getElementById('pgInput').value = sql;
+  };
+
+  window.resetPgDb = async function () {
+    if (!pg) return;
+    await pg.exec(SEED_SQL);
+    document.getElementById('pgInput').value = 'SELECT * FROM talabalar ORDER BY id;';
+    await window.runPgQuery();
+  };
+
+  window.checkPgTask = function () {
+    const q = document.getElementById('pgInput').value;
+    const msg = document.getElementById('pgTaskMsg');
+    if (lastPgSuccess && (/JOIN/i.test(q) || /GROUP\s+BY/i.test(q) || /OVER\s*\(/i.test(q) || /WITH\s+/i.test(q))) {
+      msg.style.color = '#34d399';
+      msg.textContent = `✅ A’lo! PostgreSQL so‘rovi bajarildi (${lastPgRowCount} qator) — +20 ball.`;
+      window.markDone('sql', 'bdg-sql');
+    } else {
+      msg.style.color = '#fb7185';
+      msg.textContent = '❌ JOIN, GROUP BY, Window (OVER) yoki CTE (WITH) so‘rovini muvaffaqiyatli bajaring.';
+    }
+  };
+
+  document.getElementById('pgInput').addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') window.runPgQuery();
+  });
+
+  document.getElementById('pgRunBtn').disabled = true;
+  initPg();
+</script>
 
 <script>
   const completedTasks = new Set();
@@ -508,7 +686,7 @@
   function printReport() {
     const name = document.getElementById('studentName').value || 'Kiritilmagan';
     const grp = document.getElementById('studentGroup').value || 'Kiritilmagan';
-    const activeTitle = document.querySelector('.sim-panel.active .panel-title').textContent;
+    const activeTitle = document.querySelector('.sim-panel.active .panel-title').textContent.split('\n')[0].trim();
     document.getElementById('printMeta').textContent =
       `Talaba: ${name} | Guruh: ${grp} | Modul: ${activeTitle} | Natija: ${completedTasks.size}/5 (${completedTasks.size*20} ball) | Sana: ${new Date().toLocaleDateString('uz-UZ')}`;
     window.print();
@@ -633,39 +811,6 @@
     else { msg.style.color = '#fb7185'; msg.textContent = `❌ Hozir mintermlar soni ${lastMinCount} ta. 2 ta bo‘ladigan ifoda kiriting.`; }
   }
 
-  /* 3. SQL */
-  const db = [
-    { id: 1, ism: 'Abdulloh', guruh: 'F-KI-101', ball: 95 },
-    { id: 2, ism: 'Shohjahon', guruh: 'F-KI-101', ball: 90 },
-    { id: 3, ism: 'Asadbek', guruh: 'F-KI-102', ball: 82 },
-    { id: 4, ism: 'Diyorbek', guruh: 'F-KI-102', ball: 76 },
-    { id: 5, ism: 'Sarvinoz', guruh: 'F-KI-101', ball: 88 },
-    { id: 6, ism: 'Xurshidjon', guruh: 'F-KI-103', ball: 91 }
-  ];
-  let lastSqlGrouped = false;
-  function setSql(q) { document.getElementById('sqlInput').value = q; runSql(); }
-  function runSql() {
-    const q = document.getElementById('sqlInput').value.trim(), t = document.getElementById('sqlTable');
-    if (/GROUP\s+BY\s+guruh/i.test(q)) {
-      lastSqlGrouped = true; const grp = {};
-      db.forEach(r => { if (!grp[r.guruh]) grp[r.guruh] = []; grp[r.guruh].push(r.ball); });
-      t.innerHTML = '<tr><th>Guruh</th><th>COUNT(*)</th><th>AVG(ball)</th></tr>' + Object.entries(grp).map(([g, a]) => `<tr><td>${g}</td><td>${a.length}</td><td>${(a.reduce((x,y)=>x+y,0)/a.length).toFixed(1)}</td></tr>`).join('');
-      document.getElementById('sqlMsg').textContent = `Guruhlangan natija: ${Object.keys(grp).length} ta guruh`; return;
-    }
-    lastSqlGrouped = false; let res = [...db];
-    const mBall = q.match(/WHERE\s+ball\s*>=\s*(\d+)/i), mGrp = q.match(/WHERE\s+guruh\s*=\s*['"]?([\w-]+)['"]?/i);
-    if (mBall) res = res.filter(r => r.ball >= +mBall[1]);
-    if (mGrp) res = res.filter(r => r.guruh.toLowerCase() === mGrp[1].toLowerCase());
-    if (/ORDER\s+BY\s+ball\s+DESC/i.test(q)) res.sort((a, b) => b.ball - a.ball);
-    t.innerHTML = '<tr><th>ID</th><th>Ism</th><th>Guruh</th><th>Ball</th></tr>' + res.map(r => `<tr><td>${r.id}</td><td>${r.ism}</td><td>${r.guruh}</td><td>${r.ball}</td></tr>`).join('');
-    document.getElementById('sqlMsg').textContent = `Topildi: ${res.length} ta yozuv`;
-  }
-  function checkSqlTask() {
-    const msg = document.getElementById('sqlTaskMsg');
-    if (lastSqlGrouped) { msg.style.color = '#34d399'; msg.textContent = '✅ To‘g‘ri! Topshiriq #3 bajarildi (+20 ball).'; markDone('sql', 'bdg-sql'); }
-    else { msg.style.color = '#fb7185'; msg.textContent = '❌ Avval GROUP BY guruh so‘rovini bajaring.'; }
-  }
-
   /* 4. OHM & GATES */
   function calcOhm() {
     const U = +document.getElementById('elV').value, R = +document.getElementById('elR').value;
@@ -734,7 +879,7 @@
   }
 
   window.addEventListener('resize', resizeThree);
-  initThree(); calcTelecom(); calcBool(); runSql(); calcOhm(); renderGates(); genBars(); drawWave();
+  initThree(); calcTelecom(); calcBool(); calcOhm(); renderGates(); genBars(); drawWave();
 </script>
 </body>
 </html>
