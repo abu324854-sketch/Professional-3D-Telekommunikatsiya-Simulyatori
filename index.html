@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>EngiLab Hub Pro — Fanlar kesimida 3D interaktiv simulyatorlar</title>
+  <title>EngiLab Hub Pro v3 — Fanlar kesimida 3D interaktiv simulyatorlar</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <style>
     :root {
-      --bg: #070d19;
-      --surface: #0f172a;
-      --surface2: #1e293b;
+      --bg: #050a14;
+      --surface: #0d1526;
+      --surface2: #17233b;
       --text: #f8fafc;
       --muted: #94a3b8;
       --accent: #38bdf8;
@@ -23,22 +23,22 @@
 
     /* HEADER */
     header {
-      background: rgba(15, 23, 42, 0.88);
-      backdrop-filter: blur(12px);
+      background: rgba(13, 21, 38, 0.9);
+      backdrop-filter: blur(14px);
       border-bottom: 1px solid var(--border);
-      padding: .75rem 1.5rem;
+      padding: .72rem 1.5rem;
       display: flex; flex-wrap: nowrap; gap: 1rem;
       align-items: center; justify-content: space-between;
       position: sticky; top: 0; z-index: 50;
     }
     .logo { font-size: 1.15rem; font-weight: 800; color: var(--accent); display: flex; align-items: center; gap: .55rem; white-space: nowrap; letter-spacing: -0.02em; }
     .logo span { color: var(--text); font-weight: 700; }
-    .logo .pro-tag { font-size: .65rem; background: linear-gradient(135deg, #38bdf8, #818cf8); color: #082f49; padding: 2px 7px; border-radius: 99px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; }
+    .pro-tag { font-size: .64rem; background: linear-gradient(135deg, #38bdf8, #818cf8); color: #082f49; padding: 2px 8px; border-radius: 99px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; }
 
     .student-bar { display: flex; flex-wrap: nowrap; gap: .5rem; align-items: center; }
     .student-bar input {
       background: var(--bg); border: 1px solid var(--border); color: var(--text);
-      padding: .45rem .75rem; border-radius: 8px; font-size: .82rem; width: 185px; outline: none; transition: .2s;
+      padding: .45rem .75rem; border-radius: 8px; font-size: .82rem; width: 175px; outline: none; transition: .2s;
     }
     .student-bar input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(56,189,248,.15); }
     button {
@@ -53,8 +53,8 @@
     button.warn { background: var(--warn); color: #451a03; }
 
     /* LAYOUT */
-    .layout { display: grid; grid-template-columns: 265px 1fr; flex: 1; min-height: calc(100vh - 60px); }
-    @media (max-width: 900px) {
+    .layout { display: grid; grid-template-columns: 270px 1fr; flex: 1; min-height: calc(100vh - 58px); }
+    @media (max-width: 920px) {
       header { flex-wrap: wrap; }
       .student-bar { flex-wrap: wrap; width: 100%; }
       .student-bar input { flex: 1; min-width: 140px; }
@@ -65,28 +65,27 @@
       background: var(--surface); border-right: 1px solid var(--border);
       padding: 1.1rem .9rem; display: flex; flex-direction: column; gap: .4rem;
     }
-    aside h3 { font-size: .72rem; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); margin: .2rem 0 .4rem .5rem; }
+    aside h3 { font-size: .7rem; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); margin: .2rem 0 .45rem .5rem; }
     .nav-btn {
       width: 100%; text-align: left; background: transparent; color: var(--text);
-      padding: .75rem .85rem; border-radius: 10px; font-weight: 500; border: 1px solid transparent;
+      padding: .78rem .85rem; border-radius: 10px; font-weight: 500; border: 1px solid transparent;
       display: flex; align-items: center; justify-content: space-between; font-size: .86rem;
     }
     .nav-btn:hover { background: rgba(255,255,255,.04); }
     .nav-btn.active { background: linear-gradient(90deg, rgba(56,189,248,.16), rgba(56,189,248,.04)); border-color: rgba(56,189,248,.4); color: var(--accent); font-weight: 600; }
-    .badge { font-size: .68rem; background: var(--surface2); color: var(--muted); padding: 2px 7px; border-radius: 99px; font-weight: 600; }
+    .badge { font-size: .68rem; background: var(--surface2); color: var(--muted); padding: 2px 7px; border-radius: 99px; font-weight: 700; }
     .nav-btn.active .badge { background: var(--accent); color: #082f49; }
+    .badge.done { background: rgba(16,185,129,.22) !important; color: #34d399 !important; border: 1px solid rgba(16,185,129,.4); }
 
     .sidebar-box {
-      margin-top: auto; background: linear-gradient(145deg, rgba(30,41,59,.7), rgba(15,23,42,.9));
-      border: 1px solid var(--border); border-radius: 12px; padding: .9rem; font-size: .76rem; color: var(--muted); line-height: 1.5;
+      margin-top: auto; background: linear-gradient(145deg, rgba(23,35,59,.8), rgba(13,21,38,.95));
+      border: 1px solid var(--border); border-radius: 12px; padding: .95rem; font-size: .76rem; color: var(--muted); line-height: 1.5;
     }
-    .score-pill {
-      display: inline-flex; align-items: center; gap: .35rem; margin-top: .5rem;
-      background: rgba(16,185,129,.15); color: #34d399; border: 1px solid rgba(16,185,129,.35);
-      padding: .25rem .6rem; border-radius: 99px; font-weight: 700; font-size: .75rem;
-    }
+    .progress-wrap { margin-top: .65rem; }
+    .progress-bar { height: 7px; background: var(--bg); border-radius: 99px; overflow: hidden; margin-top: .35rem; border: 1px solid var(--border); }
+    .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #38bdf8, #10b981); transition: width .35s ease; }
 
-    main { padding: 1.4rem 1.6rem; overflow-y: auto; }
+    main { padding: 1.4rem 1.65rem; overflow-y: auto; }
     .sim-panel { display: none; }
     .sim-panel.active { display: block; animation: fadeIn .25s ease; }
     @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
@@ -97,11 +96,11 @@
 
     .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 1rem; margin-bottom: 1rem; }
     .grid-telecom { display: grid; grid-template-columns: 360px 1fr; gap: 1rem; margin-bottom: 1rem; }
-    @media (max-width: 1100px) { .grid-telecom { grid-template-columns: 1fr; } }
+    @media (max-width: 1120px) { .grid-telecom { grid-template-columns: 1fr; } }
 
     .card {
       background: var(--surface); border: 1px solid var(--border);
-      border-radius: 14px; padding: 1.2rem; box-shadow: 0 10px 30px -15px rgba(0,0,0,.5);
+      border-radius: 14px; padding: 1.2rem; box-shadow: 0 12px 32px -18px rgba(0,0,0,.6);
     }
     .card h4 { margin-bottom: .85rem; font-size: .95rem; color: var(--accent); display: flex; justify-content: space-between; align-items: center; }
 
@@ -115,17 +114,17 @@
 
     .stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: .6rem; margin-top: 1rem; }
     .stat { background: var(--bg); border: 1px solid var(--border); padding: .7rem .5rem; border-radius: 10px; text-align: center; }
-    .stat .val { font-size: 1.1rem; font-weight: 800; color: var(--accent2); }
+    .stat .val { font-size: 1.12rem; font-weight: 800; color: var(--accent2); }
     .stat .lbl { font-size: .7rem; color: var(--muted); margin-top: .18rem; }
 
     #threeContainer {
-      width: 100%; height: 320px; border-radius: 10px; overflow: hidden;
+      width: 100%; height: 325px; border-radius: 10px; overflow: hidden;
       border: 1px solid var(--border); background: radial-gradient(circle at 50% 40%, #0f172a, #030712);
       position: relative;
     }
     .three-hint {
-      position: absolute; bottom: 8px; left: 10px; font-size: .7rem; color: rgba(248,250,252,.7);
-      background: rgba(15,23,42,.75); padding: 3px 8px; border-radius: 6px; pointer-events: none;
+      position: absolute; bottom: 8px; left: 10px; font-size: .7rem; color: rgba(248,250,252,.78);
+      background: rgba(13,21,38,.78); padding: 3px 9px; border-radius: 6px; pointer-events: none; border: 1px solid var(--border);
     }
 
     canvas.plot { width: 100%; height: 220px; background: var(--bg); border-radius: 10px; border: 1px solid var(--border); display: block; margin-top: .5rem; }
@@ -148,12 +147,13 @@
     .toggle-btn.on { background: var(--accent2); color: #022c22; border-color: var(--accent2); }
 
     .task-box {
-      background: rgba(56,189,248,.07); border: 1px solid rgba(56,189,248,.28);
-      border-radius: 10px; padding: .9rem 1rem; margin-top: .9rem;
+      background: linear-gradient(135deg, rgba(56,189,248,.08), rgba(16,185,129,.05));
+      border: 1px solid rgba(56,189,248,.3);
+      border-radius: 11px; padding: .95rem 1.05rem; margin-top: .95rem;
     }
-    .task-box h5 { font-size: .86rem; color: var(--accent); margin-bottom: .35rem; }
-    .task-box p { font-size: .82rem; color: var(--text); line-height: 1.45; }
-    .task-feedback { font-size: .8rem; font-weight: 600; margin-top: .45rem; }
+    .task-box h5 { font-size: .86rem; color: var(--accent); margin-bottom: .35rem; display: flex; justify-content: space-between; }
+    .task-box p { font-size: .82rem; color: var(--text); line-height: 1.48; }
+    .task-feedback { font-size: .8rem; font-weight: 700; margin-top: .5rem; }
 
     .print-header { display: none; margin-bottom: 1rem; border-bottom: 2px solid #000; padding-bottom: .5rem; }
     @media print {
@@ -169,7 +169,7 @@
 <body>
 
 <header>
-  <div class="logo">⚡ <span>EngiLab Hub</span> <span class="pro-tag">Pro 3D</span></div>
+  <div class="logo">⚡ <span>EngiLab Hub</span> <span class="pro-tag">Pro v3</span></div>
   <div class="student-bar">
     <input type="text" id="studentName" placeholder="F.I.Sh (hisobot uchun)">
     <input type="text" id="studentGroup" placeholder="Guruh (mas. F-KI-101)">
@@ -180,16 +180,22 @@
 <div class="layout">
   <aside>
     <h3>Fanlar kesimida</h3>
-    <button class="nav-btn active" onclick="openTab('telecom', this)">📡 Telekommunikatsiya <span class="badge">3D</span></button>
-    <button class="nav-btn" onclick="openTab('discrete', this)">🧮 Diskret tuzilmalar <span class="badge">K-Map</span></button>
-    <button class="nav-btn" onclick="openTab('sql', this)">🗄️ Ma’lumotlar bazasi <span class="badge">SQL</span></button>
-    <button class="nav-btn" onclick="openTab('electronics', this)">🔌 Elektronika & Mantiq <span class="badge">Ohm</span></button>
-    <button class="nav-btn" onclick="openTab('algo', this)">📊 Algoritmlar & To‘lqin <span class="badge">Sort</span></button>
+    <button class="nav-btn active" onclick="openTab('telecom', this)">📡 Telekommunikatsiya <span class="badge" id="bdg-tc">3D</span></button>
+    <button class="nav-btn" onclick="openTab('discrete', this)">🧮 Diskret tuzilmalar <span class="badge" id="bdg-bool">K-Map</span></button>
+    <button class="nav-btn" onclick="openTab('sql', this)">🗄️ Ma’lumotlar bazasi <span class="badge" id="bdg-sql">SQL</span></button>
+    <button class="nav-btn" onclick="openTab('electronics', this)">🔌 Elektronika & Mantiq <span class="badge" id="bdg-el">Ohm</span></button>
+    <button class="nav-btn" onclick="openTab('algo', this)">📊 Algoritmlar & To‘lqin <span class="badge" id="bdg-algo">Sort</span></button>
 
     <div class="sidebar-box">
       <b style="color:var(--text);">TMI Farg‘ona filiali</b><br>
-      Kompyuter injiniringi fanlari bo‘yicha amaliy topshiriqli interaktiv laboratoriya platformasi.
-      <div class="score-pill">🏆 Bajarilgan: <span id="doneCount">0</span> / 3 topshiriq</div>
+      Har bir fanda avtomatik tekshiriladigan amaliy topshiriqli 3D & interaktiv laboratoriya platformasi.
+      <div class="progress-wrap">
+        <div style="display:flex;justify-content:space-between;font-size:.74rem;color:var(--text);font-weight:700;">
+          <span>Umumiy progress</span>
+          <span><span id="doneCount">0</span> / 5</span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+      </div>
     </div>
   </aside>
 
@@ -199,7 +205,7 @@
       <p id="printMeta"></p>
     </div>
 
-    <!-- 1. TELEKOMMUNIKATSIYA (3D THREE.JS) -->
+    <!-- 1. TELEKOMMUNIKATSIYA -->
     <section id="telecom" class="sim-panel active">
       <div class="panel-head">
         <div>
@@ -237,8 +243,8 @@
           </div>
 
           <div class="task-box">
-            <h5>🧪 Amaliy topshiriq #1</h5>
-            <p>Shahar rejimida <b>4 ta bino</b> to‘sig‘i bilan <b>2400 MHz</b> da aloqa sifati <b>“Yaxshi”</b> (Rx ≥ -85 dBm) bo‘lishi uchun uzatgich quvvatini (Tx) sozlang va tekshiring.</p>
+            <h5>🧪 Amaliy topshiriq #1 <span>20 ball</span></h5>
+            <p>Shahar rejimida <b>4 ta bino</b> to‘sig‘i bilan <b>2400 MHz</b> da aloqa sifati <b>“Yaxshi”</b> (Rx ≥ -85 dBm) bo‘lishi uchun uzatgich quvvatini (Tx) sozlang.</p>
             <button class="warn no-print" style="margin-top:.55rem;" onclick="checkTelecomTask()">Natijani tekshirish</button>
             <div id="tcTaskMsg" class="task-feedback"></div>
           </div>
@@ -291,7 +297,7 @@
           </p>
 
           <div class="task-box">
-            <h5>🧪 Amaliy topshiriq #2</h5>
+            <h5>🧪 Amaliy topshiriq #2 <span>20 ball</span></h5>
             <p>Shunday mantiqiy ifoda tuzingki, uning mintermlari soni aniq <b>2 ta</b> bo‘lsin (masalan, <code>(A ^ B) && C</code>).</p>
             <button class="warn no-print" style="margin-top:.55rem;" onclick="checkBoolTask()">Natijani tekshirish</button>
             <div id="boolTaskMsg" class="task-feedback"></div>
@@ -332,7 +338,7 @@
           <p id="sqlMsg" style="font-size:.82rem;color:var(--accent2);margin-top:.5rem;"></p>
 
           <div class="task-box">
-            <h5>🧪 Amaliy topshiriq #3</h5>
+            <h5>🧪 Amaliy topshiriq #3 <span>20 ball</span></h5>
             <p>Har bir guruhdagi talabalar soni va o‘rtacha ballini <code>GROUP BY guruh</code> orqali chiqaring.</p>
             <button class="warn no-print" style="margin-top:.55rem;" onclick="checkSqlTask()">Natijani tekshirish</button>
             <div id="sqlTaskMsg" class="task-feedback"></div>
@@ -375,6 +381,13 @@
               <div id="bulbText" style="font-size:.82rem;color:var(--muted);"></div>
             </div>
           </div>
+
+          <div class="task-box">
+            <h5>🧪 Amaliy topshiriq #4 <span>20 ball</span></h5>
+            <p>Zanjirda tok kuchi aniq <b>3.00 A</b> bo‘lishi uchun kuchlanish (U) va qarshilikni (R₁) moslang (masalan, U=12V, R=4Ω yoki U=30V, R=10Ω).</p>
+            <button class="warn no-print" style="margin-top:.55rem;" onclick="checkElTask()">Natijani tekshirish</button>
+            <div id="elTaskMsg" class="task-feedback"></div>
+          </div>
         </div>
 
         <div class="card">
@@ -408,6 +421,12 @@
             <button onclick="runSort()">▶ Saralash</button>
           </div>
           <div id="bars" class="bars"></div>
+
+          <div class="task-box">
+            <h5>🧪 Amaliy topshiriq #5 <span>20 ball</span></h5>
+            <p>Ixtiyoriy saralash algoritmini ishga tushiring va massiv to‘liq o‘sish tartibida saralanishini kuting.</p>
+            <div id="algoTaskMsg" class="task-feedback" style="color:var(--muted);">Holat: saralash hali yakunlanmagan</div>
+          </div>
         </div>
 
         <div class="card">
@@ -425,8 +444,13 @@
 
 <script>
   const completedTasks = new Set();
-  function updateDoneCount() {
-    document.getElementById('doneCount').textContent = completedTasks.size;
+  function markDone(key, badgeId) {
+    completedTasks.add(key);
+    const n = completedTasks.size;
+    document.getElementById('doneCount').textContent = n;
+    document.getElementById('progressFill').style.width = (n / 5 * 100) + '%';
+    const b = document.getElementById(badgeId);
+    if (b) { b.textContent = '✓'; b.classList.add('done'); }
   }
 
   function openTab(id, btn) {
@@ -443,7 +467,7 @@
     const grp = document.getElementById('studentGroup').value || 'Kiritilmagan';
     const activeTitle = document.querySelector('.sim-panel.active .panel-title').textContent;
     document.getElementById('printMeta').textContent =
-      `Talaba: ${name} | Guruh: ${grp} | Modul: ${activeTitle} | Bajarilgan topshiriqlar: ${completedTasks.size}/3 | Sana: ${new Date().toLocaleDateString('uz-UZ')}`;
+      `Talaba: ${name} | Guruh: ${grp} | Modul: ${activeTitle} | Bajarilgan topshiriqlar: ${completedTasks.size}/5 (${completedTasks.size*20} ball) | Sana: ${new Date().toLocaleDateString('uz-UZ')}`;
     window.print();
   }
 
@@ -461,18 +485,15 @@
     renderer.setSize(cont.clientWidth, cont.clientHeight);
     cont.appendChild(renderer.domElement);
 
-    const grid = new THREE.GridHelper(24, 24, 0x38bdf8, 0x1e293b);
-    scene.add(grid);
-
-    const amb = new THREE.AmbientLight(0xffffff, 0.7);
+    scene.add(new THREE.GridHelper(24, 24, 0x38bdf8, 0x1e293b));
+    scene.add(new THREE.AmbientLight(0xffffff, 0.75));
     const dir = new THREE.DirectionalLight(0x38bdf8, 0.9);
     dir.position.set(5, 10, 7);
-    scene.add(amb, dir);
+    scene.add(dir);
 
-    // Base station tower (BS-01)
     const tower = new THREE.Mesh(
       new THREE.CylinderGeometry(0.12, 0.35, 3.6, 8),
-      new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.4 })
+      new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.45 })
     );
     tower.position.set(-7, 1.8, 0);
     scene.add(tower);
@@ -484,15 +505,14 @@
     antenna.position.set(-7, 3.6, 0);
     scene.add(antenna);
 
-    // Expanding signal ring
-    const ringGeo = new THREE.RingGeometry(0.6, 0.78, 36);
-    const ringMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.65 });
-    signalRing = new THREE.Mesh(ringGeo, ringMat);
+    signalRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.6, 0.78, 36),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.65 })
+    );
     signalRing.rotation.x = -Math.PI / 2;
     signalRing.position.set(-7, 0.08, 0);
     scene.add(signalRing);
 
-    // User receiver node
     userNode = new THREE.Mesh(
       new THREE.BoxGeometry(0.6, 1.0, 0.6),
       new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x059669, emissiveIntensity: 0.35 })
@@ -500,18 +520,15 @@
     userNode.position.set(2, 0.5, 0);
     scene.add(userNode);
 
-    // Signal ray
-    const lineGeo = new THREE.BufferGeometry().setFromPoints([
-      new THREE.Vector3(-7, 3.6, 0),
-      new THREE.Vector3(2, 1.0, 0)
-    ]);
-    rayLine = new THREE.Line(lineGeo, new THREE.LineBasicMaterial({ color: 0x10b981 }));
+    rayLine = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-7, 3.6, 0), new THREE.Vector3(2, 1.0, 0)]),
+      new THREE.LineBasicMaterial({ color: 0x10b981 })
+    );
     scene.add(rayLine);
 
     buildingGroup = new THREE.Group();
     scene.add(buildingGroup);
 
-    // Mouse drag rotation
     let dragging = false, prevX = 0, angle = 0;
     cont.addEventListener('pointerdown', e => { dragging = true; prevX = e.clientX; });
     window.addEventListener('pointerup', () => dragging = false);
@@ -524,14 +541,13 @@
       camera.lookAt(0, 1, 0);
     });
 
-    function animate() {
+    (function animate() {
       requestAnimationFrame(animate);
       const s = 1 + ((Date.now() % 2000) / 2000) * 12;
       signalRing.scale.set(s, s, 1);
       signalRing.material.opacity = Math.max(0, 0.7 - (s - 1) / 14);
       renderer.render(scene, camera);
-    }
-    animate();
+    })();
   }
 
   function resizeThree() {
@@ -551,8 +567,7 @@
     const col = rx > -70 ? 0x10b981 : rx > -85 ? 0x38bdf8 : rx > -95 ? 0xf59e0b : 0xf43f5e;
     userNode.material.color.setHex(col);
     rayLine.material.color.setHex(col);
-    const pos = new Float32Array([-7, 3.6, 0, ux, 1.0, 0]);
-    rayLine.geometry.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    rayLine.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-7, 3.6, 0, ux, 1.0, 0]), 3));
 
     while (buildingGroup.children.length) buildingGroup.remove(buildingGroup.children[0]);
     for (let i = 0; i < obs; i++) {
@@ -567,7 +582,7 @@
     }
   }
 
-  /* 1. TELECOM CALC & LABELED GRAPH */
+  /* 1. TELECOM */
   function calcTelecom() {
     const d = +document.getElementById('tcDist').value;
     const f = +document.getElementById('tcFreq').value;
@@ -591,12 +606,8 @@
 
     updateThreeScene(d, obs, rx);
 
-    const c = document.getElementById('tcCanvas');
-    const ctx = c.getContext('2d');
-    const W = c.width, H = c.height;
+    const c = document.getElementById('tcCanvas'), ctx = c.getContext('2d'), W = c.width, H = c.height;
     ctx.clearRect(0, 0, W, H);
-
-    // Y grid & labels (-130 to -10 dBm)
     ctx.font = '11px system-ui, sans-serif';
     [-20, -50, -80, -95, -110].forEach(val => {
       const y = H - 28 - ((val + 125) / 115) * (H - 45);
@@ -607,11 +618,7 @@
       ctx.fillStyle = val === -95 ? '#fb7185' : '#94a3b8';
       ctx.fillText(val + ' dBm', 4, y + 4);
     });
-
-    // Signal curve
-    ctx.strokeStyle = '#38bdf8';
-    ctx.lineWidth = 2.8;
-    ctx.beginPath();
+    ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.8; ctx.beginPath();
     for (let x = 0; x <= W - 70; x += 4) {
       const dist = 20 + (x / (W - 70)) * 1980;
       const loss = 20 * Math.log10(dist / 1000) + 20 * Math.log10(f) + 32.44 + obs * 8 + pol;
@@ -620,33 +627,20 @@
       if (x === 0) ctx.moveTo(52 + x, y); else ctx.lineTo(52 + x, y);
     }
     ctx.stroke();
-
-    // Current point marker
     const curX = 52 + ((d - 20) / 1980) * (W - 70);
     const curY = Math.min(H - 28, Math.max(15, H - 28 - ((rx + 125) / 115) * (H - 45)));
-    ctx.fillStyle = '#10b981';
-    ctx.beginPath(); ctx.arc(curX, curY, 5.5, 0, Math.PI * 2); ctx.fill();
-
-    // X labels
+    ctx.fillStyle = '#10b981'; ctx.beginPath(); ctx.arc(curX, curY, 5.5, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#94a3b8';
-    [20, 500, 1000, 1500, 2000].forEach(m => {
-      const x = 52 + ((m - 20) / 1980) * (W - 70);
-      ctx.fillText(m + ' m', x - 14, H - 8);
-    });
+    [20, 500, 1000, 1500, 2000].forEach(m => { ctx.fillText(m + ' m', 52 + ((m - 20) / 1980) * (W - 70) - 14, H - 8); });
   }
 
   function checkTelecomTask() {
-    const f = +document.getElementById('tcFreq').value;
-    const obs = +document.getElementById('tcObs').value;
-    const rxText = parseFloat(document.getElementById('tcRx').textContent);
-    const msg = document.getElementById('tcTaskMsg');
-    if (f === 2400 && obs === 4 && rxText >= -85) {
-      msg.style.color = '#34d399';
-      msg.textContent = '✅ A’lo! Topshiriq to‘g‘ri bajarildi.';
-      completedTasks.add('tc'); updateDoneCount();
+    const f = +document.getElementById('tcFreq').value, obs = +document.getElementById('tcObs').value;
+    const rx = parseFloat(document.getElementById('tcRx').textContent), msg = document.getElementById('tcTaskMsg');
+    if (f === 2400 && obs === 4 && rx >= -85) {
+      msg.style.color = '#34d399'; msg.textContent = '✅ A’lo! Topshiriq #1 bajarildi (+20 ball).'; markDone('tc', 'bdg-tc');
     } else {
-      msg.style.color = '#fb7185';
-      msg.textContent = '❌ Shart: f = 2400 MHz, binolar = 4 ta va Rx ≥ -85 dBm bo‘lishi kerak.';
+      msg.style.color = '#fb7185'; msg.textContent = '❌ Shart: f = 2400 MHz, binolar = 4 ta va Rx ≥ -85 dBm.';
     }
   }
 
@@ -654,44 +648,33 @@
   let lastMinCount = 0;
   function calcBool() {
     const expr = document.getElementById('boolExpr').value;
-    const tbody = document.querySelector('#boolTable tbody');
-    const kbody = document.querySelector('#kmapTable tbody');
+    const tbody = document.querySelector('#boolTable tbody'), kbody = document.querySelector('#kmapTable tbody');
     tbody.innerHTML = ''; kbody.innerHTML = '';
     const mins = [], vals = [];
     try {
       const fn = new Function('A', 'B', 'C', `return (${expr}) ? 1 : 0;`);
       for (let i = 0; i < 8; i++) {
-        const A = (i >> 2) & 1, B = (i >> 1) & 1, C = i & 1;
-        const F = fn(A, B, C);
-        vals[i] = F;
-        if (F === 1) mins.push(i);
+        const A = (i >> 2) & 1, B = (i >> 1) & 1, C = i & 1, F = fn(A, B, C);
+        vals[i] = F; if (F === 1) mins.push(i);
         tbody.innerHTML += `<tr><td>m${i}</td><td>${A}</td><td>${B}</td><td>${C}</td><td style="color:${F ? '#34d399' : '#fb7185'};font-weight:700">${F}</td></tr>`;
       }
       lastMinCount = mins.length;
       document.getElementById('minterms').textContent = 'Σm(' + mins.join(', ') + ')';
-      const order = [0, 1, 3, 2];
       [0, 1].forEach(A => {
-        const cells = order.map(bc => {
+        kbody.innerHTML += `<tr><th>${A}</th>${[0, 1, 3, 2].map(bc => {
           const idx = (A << 2) | bc, v = vals[idx];
           return `<td class="${v ? 'one' : 'zero'}" title="m${idx}">${v}</td>`;
-        }).join('');
-        kbody.innerHTML += `<tr><th>${A}</th>${cells}</tr>`;
+        }).join('')}</tr>`;
       });
-    } catch {
-      document.getElementById('minterms').textContent = 'Ifoda xato!';
-      lastMinCount = 0;
-    }
+    } catch { document.getElementById('minterms').textContent = 'Ifoda xato!'; lastMinCount = 0; }
   }
 
   function checkBoolTask() {
     const msg = document.getElementById('boolTaskMsg');
     if (lastMinCount === 2) {
-      msg.style.color = '#34d399';
-      msg.textContent = '✅ To‘g‘ri! Mintermlar soni aniq 2 ta.';
-      completedTasks.add('bool'); updateDoneCount();
+      msg.style.color = '#34d399'; msg.textContent = '✅ To‘g‘ri! Topshiriq #2 bajarildi (+20 ball).'; markDone('bool', 'bdg-bool');
     } else {
-      msg.style.color = '#fb7185';
-      msg.textContent = `❌ Hozir mintermlar soni ${lastMinCount} ta. 2 ta bo‘ladigan ifoda kiriting.`;
+      msg.style.color = '#fb7185'; msg.textContent = `❌ Hozir mintermlar soni ${lastMinCount} ta. 2 ta bo‘ladigan ifoda kiriting.`;
     }
   }
 
@@ -707,21 +690,17 @@
   let lastSqlGrouped = false;
   function setSql(q) { document.getElementById('sqlInput').value = q; runSql(); }
   function runSql() {
-    const q = document.getElementById('sqlInput').value.trim();
-    const t = document.getElementById('sqlTable');
+    const q = document.getElementById('sqlInput').value.trim(), t = document.getElementById('sqlTable');
     if (/GROUP\s+BY\s+guruh/i.test(q)) {
-      lastSqlGrouped = true;
-      const grp = {};
+      lastSqlGrouped = true; const grp = {};
       db.forEach(r => { if (!grp[r.guruh]) grp[r.guruh] = []; grp[r.guruh].push(r.ball); });
       t.innerHTML = '<tr><th>Guruh</th><th>COUNT(*)</th><th>AVG(ball)</th></tr>' +
         Object.entries(grp).map(([g, arr]) => `<tr><td>${g}</td><td>${arr.length}</td><td>${(arr.reduce((a,b)=>a+b,0)/arr.length).toFixed(1)}</td></tr>`).join('');
       document.getElementById('sqlMsg').textContent = `Guruhlangan natija: ${Object.keys(grp).length} ta guruh`;
       return;
     }
-    lastSqlGrouped = false;
-    let res = [...db];
-    const mBall = q.match(/WHERE\s+ball\s*>=\s*(\d+)/i);
-    const mGrp = q.match(/WHERE\s+guruh\s*=\s*['"]?([\w-]+)['"]?/i);
+    lastSqlGrouped = false; let res = [...db];
+    const mBall = q.match(/WHERE\s+ball\s*>=\s*(\d+)/i), mGrp = q.match(/WHERE\s+guruh\s*=\s*['"]?([\w-]+)['"]?/i);
     if (mBall) res = res.filter(r => r.ball >= +mBall[1]);
     if (mGrp) res = res.filter(r => r.guruh.toLowerCase() === mGrp[1].toLowerCase());
     if (/ORDER\s+BY\s+ball\s+DESC/i.test(q)) res.sort((a, b) => b.ball - a.ball);
@@ -734,30 +713,33 @@
   function checkSqlTask() {
     const msg = document.getElementById('sqlTaskMsg');
     if (lastSqlGrouped) {
-      msg.style.color = '#34d399';
-      msg.textContent = '✅ To‘g‘ri! GROUP BY so‘rovi muvaffaqiyatli bajarildi.';
-      completedTasks.add('sql'); updateDoneCount();
+      msg.style.color = '#34d399'; msg.textContent = '✅ To‘g‘ri! Topshiriq #3 bajarildi (+20 ball).'; markDone('sql', 'bdg-sql');
     } else {
-      msg.style.color = '#fb7185';
-      msg.textContent = '❌ Avval GROUP BY guruh so‘rovini bajaring.';
+      msg.style.color = '#fb7185'; msg.textContent = '❌ Avval GROUP BY guruh so‘rovini bajaring.';
     }
   }
 
   /* 4. OHM & GATES */
   function calcOhm() {
-    const U = +document.getElementById('elV').value;
-    const R = +document.getElementById('elR').value;
+    const U = +document.getElementById('elV').value, R = +document.getElementById('elR').value;
     document.getElementById('elVVal').textContent = U + ' V';
     document.getElementById('elRVal').textContent = R + ' Ω';
     const I = U / R, P = U * I;
     document.getElementById('elI').textContent = I.toFixed(2) + ' A';
     document.getElementById('elP').textContent = P.toFixed(1) + ' W';
-    const bulb = document.getElementById('bulb');
-    const txt = document.getElementById('bulbText');
-    const glow = Math.min(1, P / 100);
+    const bulb = document.getElementById('bulb'), glow = Math.min(1, P / 100);
     bulb.style.background = `rgba(250, 204, 21, ${0.15 + glow * 0.85})`;
     bulb.style.boxShadow = `0 0 ${8 + glow * 35}px rgba(250, 204, 21, ${glow})`;
-    txt.textContent = P > 150 ? 'Yuqori quvvat — qizib ketish xavfi!' : 'Normal ish rejimi';
+    document.getElementById('bulbText').textContent = P > 150 ? 'Yuqori quvvat — qizib ketish xavfi!' : 'Normal ish rejimi';
+  }
+
+  function checkElTask() {
+    const I = parseFloat(document.getElementById('elI').textContent), msg = document.getElementById('elTaskMsg');
+    if (Math.abs(I - 3.0) < 0.05) {
+      msg.style.color = '#34d399'; msg.textContent = '✅ To‘g‘ri! Topshiriq #4 bajarildi (+20 ball).'; markDone('el', 'bdg-el');
+    } else {
+      msg.style.color = '#fb7185'; msg.textContent = `❌ Hozir tok kuchi ${I.toFixed(2)} A. Aniq 3.00 A ga keltiring.`;
+    }
   }
 
   let gA = 1, gB = 0;
@@ -769,13 +751,8 @@
     renderGates();
   }
   function renderGates() {
-    const gates = [
-      ['AND (A·B)', gA & gB], ['OR (A+B)', gA | gB], ['XOR (A⊕B)', gA ^ gB],
-      ['NAND', !(gA & gB) ? 1 : 0], ['NOR', !(gA | gB) ? 1 : 0], ['NOT A', gA ? 0 : 1]
-    ];
-    document.getElementById('gateOutputs').innerHTML = gates.map(([n, v]) => `
-      <div class="stat"><div class="val" style="color:${v ? '#34d399' : '#fb7185'}">${v}</div><div class="lbl">${n}</div></div>
-    `).join('');
+    const gates = [['AND (A·B)', gA & gB], ['OR (A+B)', gA | gB], ['XOR (A⊕B)', gA ^ gB], ['NAND', !(gA & gB) ? 1 : 0], ['NOR', !(gA | gB) ? 1 : 0], ['NOT A', gA ? 0 : 1]];
+    document.getElementById('gateOutputs').innerHTML = gates.map(([n, v]) => `<div class="stat"><div class="val" style="color:${v ? '#34d399' : '#fb7185'}">${v}</div><div class="lbl">${n}</div></div>`).join('');
   }
 
   /* 5. ALGO & WAVE */
@@ -783,8 +760,7 @@
   function genBars() { sorting = false; arr = Array.from({ length: 12 }, () => Math.floor(Math.random() * 82) + 18); renderBars(); }
   function renderBars(active = [], sorted = []) {
     document.getElementById('bars').innerHTML = arr.map((v, i) => {
-      let cls = 'bar';
-      if (active.includes(i)) cls += ' active'; else if (sorted.includes(i)) cls += ' sorted';
+      let cls = 'bar'; if (active.includes(i)) cls += ' active'; else if (sorted.includes(i)) cls += ' sorted';
       return `<div class="${cls}" style="height:${v}%">${v}</div>`;
     }).join('');
   }
@@ -794,19 +770,24 @@
     if (type === 'bubble') {
       for (let i = 0; i < n && sorting; i++) {
         for (let j = 0; j < n - i - 1 && sorting; j++) {
-          renderBars([j, j + 1], done); await new Promise(r => setTimeout(r, 100));
-          if (arr[j] > arr[j + 1]) { [arr[j], arr[j + 1]] = [arr[j + 1], arr[j]]; renderBars([j, j + 1], done); await new Promise(r => setTimeout(r, 100)); }
+          renderBars([j, j + 1], done); await new Promise(r => setTimeout(r, 95));
+          if (arr[j] > arr[j + 1]) { [arr[j], arr[j + 1]] = [arr[j + 1], arr[j]]; renderBars([j, j + 1], done); await new Promise(r => setTimeout(r, 95)); }
         }
         done.push(n - i - 1);
       }
     } else {
       for (let i = 0; i < n && sorting; i++) {
         let min = i;
-        for (let j = i + 1; j < n && sorting; j++) { renderBars([min, j], done); await new Promise(r => setTimeout(r, 100)); if (arr[j] < arr[min]) min = j; }
+        for (let j = i + 1; j < n && sorting; j++) { renderBars([min, j], done); await new Promise(r => setTimeout(r, 95)); if (arr[j] < arr[min]) min = j; }
         [arr[i], arr[min]] = [arr[min], arr[i]]; done.push(i);
       }
     }
-    renderBars([], Array.from({ length: n }, (_, k) => k)); sorting = false;
+    renderBars([], Array.from({ length: n }, (_, k) => k));
+    sorting = false;
+    const msg = document.getElementById('algoTaskMsg');
+    msg.style.color = '#34d399';
+    msg.textContent = '✅ Saralash yakunlandi! Topshiriq #5 bajarildi (+20 ball).';
+    markDone('algo', 'bdg-algo');
   }
 
   function drawWave() {
