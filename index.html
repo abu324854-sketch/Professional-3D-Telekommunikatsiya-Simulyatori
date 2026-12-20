@@ -4,554 +4,162 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>EngiLab Hub — Fanlar kesimida interaktiv simulyatorlar</title>
+  <title>EngiLab Hub Pro — Fanlar kesimida 3D interaktiv simulyatorlar</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <style>
     :root {
-      --bg: #0f172a;
-      --surface: #1e293b;
-      --surface2: #334155;
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-      --accent2: #10b981;
-      --danger: #f43f5e;
-      --border: #334155;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
-    body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
-
-    header {
-      background: var(--surface);
-      border-bottom: 1px solid var(--border);
-      padding: 1rem 1.5rem;
-      display: flex; flex-wrap: wrap; gap: 1rem;
-      align-items: center; justify-content: space-between;
-    }
-    .logo { font-size: 1.25rem; font-weight: 700; color: var(--accent); display: flex; align-items: center; gap: .5rem; }
-    .logo span { color: var(--text); }
-    .student-bar { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
-    .student-bar input {
-      background: var(--bg); border: 1px solid var(--border); color: var(--text);
-      padding: .45rem .75rem; border-radius: 8px; font-size: .85rem; width: 170px;
-    }
-    button {
-      background: var(--accent); color: #0f172a; border: none; padding: .5rem .9rem;
-      border-radius: 8px; font-weight: 600; cursor: pointer; font-size: .85rem; transition: .2s;
-    }
-    button:hover { opacity: .9; }
-    button.secondary { background: var(--surface2); color: var(--text); }
-    button.success { background: var(--accent2); color: #052e16; }
-
-    .layout { display: grid; grid-template-columns: 260px 1fr; flex: 1; }
-    @media (max-width: 820px) { .layout { grid-template-columns: 1fr; } }
-
-    aside {
-      background: var(--surface); border-right: 1px solid var(--border);
-      padding: 1rem; display: flex; flex-direction: column; gap: .5rem;
-    }
-    aside h3 { font-size: .8rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin-bottom: .3rem; }
-    .nav-btn {
-      width: 100%; text-align: left; background: transparent; color: var(--text);
-      padding: .7rem .85rem; border-radius: 8px; font-weight: 500; border: 1px solid transparent;
-    }
-    .nav-btn:hover { background: var(--surface2); }
-    .nav-btn.active { background: rgba(56,189,248,.15); border-color: var(--accent); color: var(--accent); }
-
-    main { padding: 1.5rem; overflow-y: auto; }
-    .sim-panel { display: none; }
-    .sim-panel.active { display: block; }
-    .panel-title { font-size: 1.4rem; margin-bottom: .25rem; }
-    .panel-sub { color: var(--muted); font-size: .9rem; margin-bottom: 1.25rem; }
-
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem; }
-    .card {
-      background: var(--surface); border: 1px solid var(--border);
-      border-radius: 12px; padding: 1.25rem;
-    }
-    .card h4 { margin-bottom: 1rem; font-size: 1rem; color: var(--accent); }
-
-    label { display: block; font-size: .85rem; color: var(--muted); margin: .75rem 0 .25rem; }
-    input[type="range"], input[type="text"], input[type="number"], select, textarea {
-      width: 100%; background: var(--bg); border: 1px solid var(--border);
-      color: var(--text); padding: .5rem; border-radius: 8px; font-size: .9rem;
-    }
-    input[type="range"] { padding: 0; accent-color: var(--accent); }
-
-    .stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: .75rem; margin-top: 1rem; }
-    .stat { background: var(--bg); border: 1px solid var(--border); padding: .75rem; border-radius: 10px; text-align: center; }
-    .stat .val { font-size: 1.2rem; font-weight: 700; color: var(--accent2); }
-    .stat .lbl { font-size: .75rem; color: var(--muted); margin-top: .2rem; }
-
-    table { width: 100%; border-collapse: collapse; margin-top: .75rem; font-size: .85rem; }
-    th, td { border: 1px solid var(--border); padding: .45rem .6rem; text-align: center; }
-    th { background: var(--bg); color: var(--accent); }
-
-    canvas { width: 100%; height: 220px; background: var(--bg); border-radius: 10px; border: 1px solid var(--border); display: block; margin-top: .75rem; }
-    .bars { display: flex; align-items: flex-end; gap: 6px; height: 200px; background: var(--bg); padding: 1rem; border-radius: 10px; border: 1px solid var(--border); margin-top: .75rem; }
-    .bar { flex: 1; background: var(--accent); border-radius: 4px 4px 0 0; transition: height .2s, background .2s; display: flex; align-items: flex-end; justify-content: center; color: #0f172a; font-size: .7rem; font-weight: 700; padding-bottom: 2px; }
-    .bar.active { background: var(--danger); }
-    .bar.sorted { background: var(--accent2); }
-
-    @media print {
-      header button, aside, .no-print { display: none !important; }
-      body, .card { background: #fff !important; color: #000 !important; border-color: #ccc !important; }
-      .layout { display: block; }
-      .sim-panel.active { display: block !important; }
-    }
-  </style>
-</head>
-<body>
-
-<header>
-  <div class="logo">⚡ <span>EngiLab Hub</span> — Interaktiv Simulyatorlar</div>
-  <div class="student-bar">
-    <input type="text" id="studentName" placeholder="F.I.Sh (hisobot uchun)">
-    <input type="text" id="studentGroup" placeholder="Guruh (mas. F-KI-101)">
-    <button class="success" onclick="window.print()">PDF / Chop etish</button>
-  </div>
-</header>
-
-<div class="layout">
-  <aside>
-    <h3>Fanlar kesimida</h3>
-    <button class="nav-btn active" onclick="openTab('telecom', this)">📡 Telekommunikatsiya</button>
-    <button class="nav-btn" onclick="openTab('discrete', this)">🧮 Diskret tuzilmalar</button>
-    <button class="nav-btn" onclick="openTab('sql', this)">🗄️ Ma’lumotlar bazasi (SQL)</button>
-    <button class="nav-btn" onclick="openTab('electronics', this)">🔌 Elektronika (Ohm)</button>
-    <button class="nav-btn" onclick="openTab('algo', this)">📊 Algoritmlar</button>
-  </aside>
-
-  <main>
-    <!-- 1. TELEKOMMUNIKATSIYA -->
-    <section id="telecom" class="sim-panel active">
-      <h2 class="panel-title">TelecomVerse — Signal tarqalish simulyatori</h2>
-      <p class="panel-sub">Erkin fazo yo‘qotishi (FSPL) va shahar to‘siqlari (har bir bino = 8 dB) bo‘yicha signal kuchi.</p>
-      <div class="grid-2">
-        <div class="card">
-          <h4>Parametrlar</h4>
-          <label>Masofa (m): <b id="tcDistVal">250</b> m</label>
-          <input type="range" id="tcDist" min="10" max="2000" value="250" oninput="calcTelecom()">
-
-          <label>Chastota (MHz): <b id="tcFreqVal">2400</b> MHz</label>
-          <input type="range" id="tcFreq" min="700" max="5800" step="100" value="2400" oninput="calcTelecom()">
-
-          <label>Uzatgich quvvati (dBm): <b id="tcTxVal">20</b> dBm</label>
-          <input type="range" id="tcTx" min="5" max="46" value="20" oninput="calcTelecom()">
-
-          <label>Yo‘ldagi binolar soni (×8 dB): <b id="tcObsVal">2</b> ta</label>
-          <input type="range" id="tcObs" min="0" max="10" value="2" oninput="calcTelecom()">
-
-          <div class="stat-row">
-            <div class="stat"><div class="val" id="tcFspl">0 dB</div><div class="lbl">FSPL yo‘qotish</div></div>
-            <div class="stat"><div class="val" id="tcRx">0 dBm</div><div class="lbl">Qabul qilingan signal</div></div>
-            <div class="stat"><div class="val" id="tcQual">-</div><div class="lbl">Aloqa sifati</div></div>
-          </div>
-        </div>
-        <div class="card">
-          <h4>Masofaga qarab signal pasayishi grafigi</h4>
-          <canvas id="tcCanvas" width="500" height="220"></canvas>
-        </div>
-      </div>
-    </section>
-
-    <!-- 2. DISKRET TUZILMALAR -->
-    <section id="discrete" class="sim-panel">
-      <h2 class="panel-title">Boolean & Rostlik Jadvali Lab</h2>
-      <p class="panel-sub">3 o‘zgaruvchili (A, B, C) mantiqiy ifodalar bo‘yicha avtomatik rostlik jadvali.</p>
-      <div class="grid-2">
-        <div class="card">
-          <h4>Mantiqiy ifodani tanlang</h4>
-          <label>Standart ifoda:</label>
-          <select id="boolPreset" onchange="document.getElementById('boolExpr').value=this.value; calcBool()">
-            <option value="(A && B) || !C">(A AND B) OR NOT C</option>
-            <option value="(A ^ B) && C">(A XOR B) AND C</option>
-            <option value="!(A || B) || C">NOR(A, B) OR C</option>
-            <option value="(A && C) || (B && !C)">(A AND C) OR (B AND NOT C)</option>
-          </select>
-          <label>Yoki o‘zingiz kiriting (<code>&&</code>, <code>||</code>, <code>!</code>, <code>^</code>):</label>
-          <input type="text" id="boolExpr" value="(A && B) || !C" oninput="calcBool()">
-          <p style="font-size:.8rem;color:var(--muted);margin-top:.75rem;">
-            Mintermlar (F = 1 bo‘lgan qatorlar): <b id="minterms" style="color:var(--accent2)"></b>
-          </p>
-        </div>
-        <div class="card">
-          <h4>Rostlik jadvali</h4>
-          <table id="boolTable">
-            <thead><tr><th>A</th><th>B</th><th>C</th><th>F</th></tr></thead>
-            <tbody></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- 3. SQL SANDBOX -->
-    <section id="sql" class="sim-panel">
-      <h2 class="panel-title">SQL Academy Sandbox</h2>
-      <p class="panel-sub">O‘quv <code>talabalar</code> jadvali ustida so‘rovlarni sinab ko‘ring.</p>
-      <div class="grid-2">
-        <div class="card">
-          <h4>SQL so‘rov</h4>
-          <label>Tayyor misollar:</label>
-          <div style="display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:.75rem;">
-            <button class="secondary" onclick="setSql('SELECT * FROM talabalar')">Hammasi</button>
-            <button class="secondary" onclick="setSql('SELECT * FROM talabalar WHERE ball >= 85')">ball >= 85</button>
-            <button class="secondary" onclick="setSql('SELECT * FROM talabalar WHERE guruh = F-KI-101')">F-KI-101</button>
-          </div>
-          <textarea id="sqlInput" rows="3">SELECT * FROM talabalar</textarea>
-          <button style="margin-top:.75rem;" onclick="runSql()">So‘rovni bajarish</button>
-          <p id="sqlMsg" style="font-size:.8rem;color:var(--accent2);margin-top:.5rem;"></p>
-        </div>
-        <div class="card">
-          <h4>Natija</h4>
-          <table id="sqlTable"></table>
-        </div>
-      </div>
-    </section>
-
-    <!-- 4. ELEKTRONIKA -->
-    <section id="electronics" class="sim-panel">
-      <h2 class="panel-title">Elektronika — Ohm qonuni va quvvat</h2>
-      <p class="panel-sub">Kuchlanish (V) va qarshilik (Ω) o‘zgarganda tok kuchi (I) va quvvat (P) hisobi.</p>
-      <div class="grid-2">
-        <div class="card">
-          <h4>Zanjir parametrlari</h4>
-          <label>Kuchlanish U (Volt): <b id="elVVal">12</b> V</label>
-          <input type="range" id="elV" min="1" max="220" value="12" oninput="calcOhm()">
-
-          <label>Qarshilik R (Om): <b id="elRVal">4</b> Ω</label>
-          <input type="range" id="elR" min="1" max="100" value="4" oninput="calcOhm()">
-
-          <div class="stat-row">
-            <div class="stat"><div class="val" id="elI">0 A</div><div class="lbl">Tok kuchi (I = U/R)</div></div>
-            <div class="stat"><div class="val" id="elP">0 W</div><div class="lbl">Quvvat (P = U·I)</div></div>
-          </div>
-        </div>
-        <div class="card" style="display:flex;align-items:center;justify-content:center;flex-direction:column;">
-          <h4>Yuklama holati</h4>
-          <div id="bulb" style="width:90px;height:90px;border-radius:50%;background:#334155;display:flex;align-items:center;justify-content:center;font-size:2rem;transition:.3s;">💡</div>
-          <p id="bulbText" style="margin-top:.75rem;font-size:.85rem;color:var(--muted);"></p>
-        </div>
-      </div>
-    </section>
-
-    <!-- 5. ALGORITMLAR -->
-    <section id="algo" class="sim-panel">
-      <h2 class="panel-title">Algoritmlar — Bubble Sort vizualizatori</h2>
-      <p class="panel-sub">Saralash qadamlarini jonli ravishda kuzating.</p>
-      <div class="card">
-        <div style="display:flex;gap:.5rem;flex-wrap:wrap;" class="no-print">
-          <button class="secondary" onclick="genBars()">Yangi massiv</button>
-          <button onclick="bubbleSort()">Saralashni boshlash</button>
-        </div>
-        <div id="bars" class="bars"></div>
-      </div>
-    </section>
-  </main>
-</div>
-
-<script>
-  function openTab(id, btn) {
-    document.querySelectorAll('.sim-panel').forEach(p => p.classList.remove('active'));
-    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
-    document.getElementById(id).classList.add('active');
-    btn.classList.add('active');
-    if (id === 'telecom') calcTelecom();
-  }
-
-  /* 1. TELECOM */
-  function calcTelecom() {
-    const d = +document.getElementById('tcDist').value;
-    const f = +document.getElementById('tcFreq').value;
-    const tx = +document.getElementById('tcTx').value;
-    const obs = +document.getElementById('tcObs').value;
-    document.getElementById('tcDistVal').textContent = d;
-    document.getElementById('tcFreqVal').textContent = f;
-    document.getElementById('tcTxVal').textContent = tx;
-    document.getElementById('tcObsVal').textContent = obs;
-
-    const fspl = 20 * Math.log10(d / 1000) + 20 * Math.log10(f) + 32.44;
-    const rx = tx - fspl - obs * 8;
-    document.getElementById('tcFspl').textContent = fspl.toFixed(1) + ' dB';
-    document.getElementById('tcRx').textContent = rx.toFixed(1) + ' dBm';
-    document.getElementById('tcQual').textContent =
-      rx > -70 ? 'A’lo' : rx > -85 ? 'Yaxshi' : rx > -100 ? 'Kuchsiz' : 'Yo‘q';
-
-    const c = document.getElementById('tcCanvas');
-    const ctx = c.getContext('2d');
-    ctx.clearRect(0, 0, c.width, c.height);
-    ctx.strokeStyle = '#334155';
-    ctx.beginPath(); ctx.moveTo(40, 10); ctx.lineTo(40, 195); ctx.lineTo(485, 195); ctx.stroke();
-
-    ctx.strokeStyle = '#38bdf8';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    for (let x = 0; x <= 440; x += 4) {
-      const dist = 10 + (x / 440) * 1990;
-      const loss = 20 * Math.log10(dist / 1000) + 20 * Math.log10(f) + 32.44 + obs * 8;
-      const sig = tx - loss;
-      const y = Math.min(195, Math.max(15, 195 - ((sig + 120) / 130) * 180));
-      if (x === 0) ctx.moveTo(40 + x, y); else ctx.lineTo(40 + x, y);
-    }
-    ctx.stroke();
-
-    ctx.fillStyle = '#94a3b8';
-    ctx.font = '11px sans-serif';
-    ctx.fillText('10 m', 35, 212);
-    ctx.fillText('2000 m', 450, 212);
-  }
-
-  /* 2. BOOLEAN */
-  function calcBool() {
-    const expr = document.getElementById('boolExpr').value;
-    const tbody = document.querySelector('#boolTable tbody');
-    tbody.innerHTML = '';
-    const mins = [];
-    try {
-      const fn = new Function('A', 'B', 'C', `return (${expr}) ? 1 : 0;`);
-      for (let i = 0; i < 8; i++) {
-        const A = (i >> 2) & 1, B = (i >> 1) & 1, C = i & 1;
-        const F = fn(A, B, C);
-        if (F === 1) mins.push(i);
-        tbody.innerHTML += `<tr><td>${A}</td><td>${B}</td><td>${C}</td><td style="color:${F ? '#10b981' : '#f43f5e'};font-weight:700">${F}</td></tr>`;
-      }
-      document.getElementById('minterms').textContent = 'Σm(' + mins.join(', ') + ')';
-    } catch {
-      document.getElementById('minterms').textContent = 'Ifoda xato!';
-    }
-  }
-
-  /* 3. SQL */
-  const db = [
-    { id: 1, ism: 'Abdulloh', guruh: 'F-KI-101', ball: 95 },
-    { id: 2, ism: 'Shohjahon', guruh: 'F-KI-101', ball: 90 },
-    { id: 3, ism: 'Asadbek', guruh: 'F-KI-102', ball: 82 },
-    { id: 4, ism: 'Diyorbek', guruh: 'F-KI-102', ball: 76 },
-    { id: 5, ism: 'Sarvinoz', guruh: 'F-KI-101', ball: 88 }
-  ];
-  function setSql(q) { document.getElementById('sqlInput').value = q; runSql(); }
-  function runSql() {
-    const q = document.getElementById('sqlInput').value.trim();
-    let res = [...db];
-    const mBall = q.match(/WHERE\s+ball\s*>=\s*(\d+)/i);
-    const mGrp = q.match(/WHERE\s+guruh\s*=\s*['"]?([\w-]+)['"]?/i);
-    if (mBall) res = res.filter(r => r.ball >= +mBall[1]);
-    if (mGrp) res = res.filter(r => r.guruh.toLowerCase() === mGrp[1].toLowerCase());
-    const t = document.getElementById('sqlTable');
-    t.innerHTML = '<tr><th>ID</th><th>Ism</th><th>Guruh</th><th>Ball</th></tr>' +
-      res.map(r => `<tr><td>${r.id}</td><td>${r.ism}</td><td>${r.guruh}</td><td>${r.ball}</td></tr>`).join('');
-    document.getElementById('sqlMsg').textContent = `Topildi: ${res.length} ta yozuv`;
-  }
-
-  /* 4. OHM */
-  function calcOhm() {
-    const U = +document.getElementById('elV').value;
-    const R = +document.getElementById('elR').value;
-    document.getElementById('elVVal').textContent = U;
-    document.getElementById('elRVal').textContent = R;
-    const I = U / R, P = U * I;
-    document.getElementById('elI').textContent = I.toFixed(2) + ' A';
-    document.getElementById('elP').textContent = P.toFixed(1) + ' W';
-    const bulb = document.getElementById('bulb');
-    const txt = document.getElementById('bulbText');
-    const glow = Math.min(1, P / 100);
-    bulb.style.background = `rgba(250, 204, 21, ${0.15 + glow * 0.85})`;
-    bulb.style.boxShadow = `0 0 ${10 + glow * 45}px rgba(250, 204, 21, ${glow})`;
-    txt.textContent = P > 150 ? 'Yuqori quvvat (qizib ketish xavfi!)' : 'Normal ish rejimi';
-  }
-
-  /* 5. ALGO */
-  let arr = [];
-  function genBars() {
-    arr = Array.from({ length: 12 }, () => Math.floor(Math.random() * 85) + 15);
-    renderBars();
-  }
-  function renderBars(active = [], sorted = []) {
-    document.getElementById('bars').innerHTML = arr.map((v, i) => {
-      let cls = 'bar';
-      if (active.includes(i)) cls += ' active';
-      else if (sorted.includes(i)) cls += ' sorted';
-      return `<div class="${cls}" style="height:${v}%">${v}</div>`;
-    }).join('');
-  }
-  async function bubbleSort() {
-    const n = arr.length;
-    const done = [];
-    for (let i = 0; i < n; i++) {
-      for (let j = 0; j < n - i - 1; j++) {
-        renderBars([j, j + 1], done);
-        await new Promise(r => setTimeout(r, 120));
-        if (arr[j] > arr[j + 1]) {
-          [arr[j], arr[j + 1]] = [arr[j + 1], arr[j]];
-          renderBars([j, j + 1], done);
-          await new Promise(r => setTimeout(r, 120));
-        }
-      }
-      done.push(n - i - 1);
-    }
-    renderBars([], done);
-  }
-
-  // Ishga tushirish
-  calcTelecom();
-  calcBool();
-  runSql();
-  calcOhm();
-  genBars();
-</script>
-</body>
-</html>
-Kodini nusxalab index.html deb saqlang va brauzerda oching — barcha 5 ta simulyator darhol ishlaydi. Keyinchalik istalgan yangi fanni aside menyusi va <section class="sim-panel"> qo‘shib kengaytirishingiz mumkin.
-
-ichuda tepada sanagan fanlaring toliq bolsin tugallangan bolsin bu ilova
-
-Tayyor, barcha 5 ta fan to‘liq va tugallangan ko‘rinishda jamlangan EngiLab-Hub.html ilovangiz tayyor:
-
-HTML belgisi
-EngiLab-Hub
- HTML 
-Ilovada nimalar to‘liq ishlaydi:
-
-Telekommunikatsiya (TelecomVerse): FSPL yo‘qotishi, bino to‘siqlari (8 dB/bino), qutblanish mosligi (E/H/S), maksimal qamrov radiusi (-95 dBm chegarasi bilan) va grafik.
-
-Diskret tuzilmalar (Boolean & K-Map): 3 o‘zgaruvchili (A, B, C) mantiqiy ifodalar, rostlik jadvali, mintermlar (Σm(...)) va Gray kodi asosidagi Karno xaritasi.
-
-Ma’lumotlar bazasi (SQL Sandbox): talabalar jadvali ustida SELECT, WHERE, ORDER BY hamda GROUP BY (COUNT(*), AVG(ball)) so‘rovlari.
-
-Elektronika & Mantiq: Ohm qonuni (I = U/R), quvvat (P = U·I), yuklama holati va interaktiv mantiqiy elementlar (AND, OR, XOR, NAND, NOR, NOT).
-
-Algoritmlar & To‘lqin: Bubble Sort va Selection Sort jonli vizualizatsiyasi hamda amplituda/chastota sozlanadigan sinusoida to‘lqin grafigi.
-
-PDF Hisobot: Yuqorida F.I.Sh va guruhni kiritib, PDF / Chop etish tugmasini bossangiz, joriy modul bo‘yicha tayyor laboratoriya hisoboti chiqariladi.
-
-Faylni yuklab olib, brauzerda ochishingiz yoki to‘g‘ridan-to‘g‘ri Vercel / Cloudflare Pages ga joylashtirib ishlatishingiz mumkin.
-
-
-
-
-
-
-
-Gemini bu – AI va u xato qilishi mumkin.
-
-Tahlil qilinmoqda
-<!DOCTYPE html>
-<html lang="uz">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>EngiLab Hub — Fanlar kesimida interaktiv simulyatorlar platformasi</title>
-  <style>
-    :root {
-      --bg: #0b1120;
-      --surface: #131c31;
+      --bg: #070d19;
+      --surface: #0f172a;
       --surface2: #1e293b;
-      --text: #f1f5f9;
+      --text: #f8fafc;
       --muted: #94a3b8;
       --accent: #38bdf8;
       --accent2: #10b981;
       --warn: #f59e0b;
       --danger: #f43f5e;
-      --border: #273449;
+      --border: rgba(148, 163, 184, 0.16);
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
-    body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; overflow-x: hidden; }
 
+    /* HEADER */
     header {
-      background: var(--surface);
+      background: rgba(15, 23, 42, 0.88);
+      backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border);
-      padding: .9rem 1.5rem;
-      display: flex; flex-wrap: wrap; gap: 1rem;
+      padding: .75rem 1.5rem;
+      display: flex; flex-wrap: nowrap; gap: 1rem;
       align-items: center; justify-content: space-between;
+      position: sticky; top: 0; z-index: 50;
     }
-    .logo { font-size: 1.2rem; font-weight: 700; color: var(--accent); display: flex; align-items: center; gap: .5rem; }
-    .logo span { color: var(--text); }
-    .student-bar { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+    .logo { font-size: 1.15rem; font-weight: 800; color: var(--accent); display: flex; align-items: center; gap: .55rem; white-space: nowrap; letter-spacing: -0.02em; }
+    .logo span { color: var(--text); font-weight: 700; }
+    .logo .pro-tag { font-size: .65rem; background: linear-gradient(135deg, #38bdf8, #818cf8); color: #082f49; padding: 2px 7px; border-radius: 99px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; }
+
+    .student-bar { display: flex; flex-wrap: nowrap; gap: .5rem; align-items: center; }
     .student-bar input {
       background: var(--bg); border: 1px solid var(--border); color: var(--text);
-      padding: .45rem .75rem; border-radius: 8px; font-size: .85rem; width: 175px;
+      padding: .45rem .75rem; border-radius: 8px; font-size: .82rem; width: 185px; outline: none; transition: .2s;
     }
+    .student-bar input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(56,189,248,.15); }
     button {
-      background: var(--accent); color: #082f49; border: none; padding: .5rem .9rem;
-      border-radius: 8px; font-weight: 600; cursor: pointer; font-size: .85rem; transition: .15s;
+      background: var(--accent); color: #082f49; border: none; padding: .48rem .95rem;
+      border-radius: 8px; font-weight: 700; cursor: pointer; font-size: .82rem; transition: .18s; white-space: nowrap;
+      display: inline-flex; align-items: center; gap: .35rem;
     }
-    button:hover { filter: brightness(1.1); }
-    button.secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+    button:hover { filter: brightness(1.1); transform: translateY(-1px); }
+    button:active { transform: translateY(0); }
+    button.secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); font-weight: 600; }
     button.success { background: var(--accent2); color: #022c22; }
-    button.danger { background: var(--danger); color: #fff; }
+    button.warn { background: var(--warn); color: #451a03; }
 
-    .layout { display: grid; grid-template-columns: 270px 1fr; flex: 1; }
-    @media (max-width: 860px) { .layout { grid-template-columns: 1fr; } }
+    /* LAYOUT */
+    .layout { display: grid; grid-template-columns: 265px 1fr; flex: 1; min-height: calc(100vh - 60px); }
+    @media (max-width: 900px) {
+      header { flex-wrap: wrap; }
+      .student-bar { flex-wrap: wrap; width: 100%; }
+      .student-bar input { flex: 1; min-width: 140px; }
+      .layout { grid-template-columns: 1fr; }
+    }
 
     aside {
       background: var(--surface); border-right: 1px solid var(--border);
-      padding: 1rem; display: flex; flex-direction: column; gap: .45rem;
+      padding: 1.1rem .9rem; display: flex; flex-direction: column; gap: .4rem;
     }
-    aside h3 { font-size: .75rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: .25rem 0 .35rem .25rem; }
+    aside h3 { font-size: .72rem; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); margin: .2rem 0 .4rem .5rem; }
     .nav-btn {
       width: 100%; text-align: left; background: transparent; color: var(--text);
-      padding: .75rem .9rem; border-radius: 10px; font-weight: 500; border: 1px solid transparent;
-      display: flex; align-items: center; justify-content: space-between;
+      padding: .75rem .85rem; border-radius: 10px; font-weight: 500; border: 1px solid transparent;
+      display: flex; align-items: center; justify-content: space-between; font-size: .86rem;
     }
-    .nav-btn:hover { background: var(--surface2); }
-    .nav-btn.active { background: rgba(56,189,248,.14); border-color: var(--accent); color: var(--accent); }
-    .badge { font-size: .7rem; background: var(--surface2); color: var(--muted); padding: 2px 6px; border-radius: 99px; }
-    .nav-btn.active .badge { background: var(--accent); color: #082f49; font-weight: 700; }
+    .nav-btn:hover { background: rgba(255,255,255,.04); }
+    .nav-btn.active { background: linear-gradient(90deg, rgba(56,189,248,.16), rgba(56,189,248,.04)); border-color: rgba(56,189,248,.4); color: var(--accent); font-weight: 600; }
+    .badge { font-size: .68rem; background: var(--surface2); color: var(--muted); padding: 2px 7px; border-radius: 99px; font-weight: 600; }
+    .nav-btn.active .badge { background: var(--accent); color: #082f49; }
 
     .sidebar-box {
-      margin-top: auto; background: var(--bg); border: 1px solid var(--border);
-      border-radius: 10px; padding: .85rem; font-size: .78rem; color: var(--muted); line-height: 1.5;
+      margin-top: auto; background: linear-gradient(145deg, rgba(30,41,59,.7), rgba(15,23,42,.9));
+      border: 1px solid var(--border); border-radius: 12px; padding: .9rem; font-size: .76rem; color: var(--muted); line-height: 1.5;
+    }
+    .score-pill {
+      display: inline-flex; align-items: center; gap: .35rem; margin-top: .5rem;
+      background: rgba(16,185,129,.15); color: #34d399; border: 1px solid rgba(16,185,129,.35);
+      padding: .25rem .6rem; border-radius: 99px; font-weight: 700; font-size: .75rem;
     }
 
-    main { padding: 1.5rem; overflow-y: auto; }
+    main { padding: 1.4rem 1.6rem; overflow-y: auto; }
     .sim-panel { display: none; }
-    .sim-panel.active { display: block; animation: fadeIn .2s ease; }
-    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    .sim-panel.active { display: block; animation: fadeIn .25s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
 
-    .panel-title { font-size: 1.45rem; margin-bottom: .25rem; }
-    .panel-sub { color: var(--muted); font-size: .9rem; margin-bottom: 1.25rem; }
+    .panel-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: .75rem; margin-bottom: 1.15rem; }
+    .panel-title { font-size: 1.45rem; font-weight: 700; letter-spacing: -0.02em; }
+    .panel-sub { color: var(--muted); font-size: .88rem; margin-top: .2rem; }
 
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1rem; margin-bottom: 1rem; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 1rem; margin-bottom: 1rem; }
+    .grid-telecom { display: grid; grid-template-columns: 360px 1fr; gap: 1rem; margin-bottom: 1rem; }
+    @media (max-width: 1100px) { .grid-telecom { grid-template-columns: 1fr; } }
+
     .card {
       background: var(--surface); border: 1px solid var(--border);
-      border-radius: 12px; padding: 1.25rem;
+      border-radius: 14px; padding: 1.2rem; box-shadow: 0 10px 30px -15px rgba(0,0,0,.5);
     }
-    .card h4 { margin-bottom: .9rem; font-size: 1rem; color: var(--accent); display: flex; justify-content: space-between; align-items: center; }
+    .card h4 { margin-bottom: .85rem; font-size: .95rem; color: var(--accent); display: flex; justify-content: space-between; align-items: center; }
 
-    label { display: block; font-size: .83rem; color: var(--muted); margin: .7rem 0 .25rem; }
+    label { display: flex; justify-content: space-between; align-items: center; font-size: .82rem; color: var(--muted); margin: .68rem 0 .25rem; }
+    label b { color: var(--text); font-weight: 600; }
     input[type="range"], input[type="text"], input[type="number"], select, textarea {
       width: 100%; background: var(--bg); border: 1px solid var(--border);
-      color: var(--text); padding: .5rem .65rem; border-radius: 8px; font-size: .9rem;
+      color: var(--text); padding: .5rem .65rem; border-radius: 8px; font-size: .86rem; outline: none;
     }
-    input[type="range"] { padding: 0; accent-color: var(--accent); cursor: pointer; }
+    input[type="range"] { padding: 0; accent-color: var(--accent); cursor: pointer; height: 6px; }
 
-    .stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(115px, 1fr)); gap: .65rem; margin-top: 1rem; }
-    .stat { background: var(--bg); border: 1px solid var(--border); padding: .75rem; border-radius: 10px; text-align: center; }
-    .stat .val { font-size: 1.15rem; font-weight: 700; color: var(--accent2); }
-    .stat .lbl { font-size: .72rem; color: var(--muted); margin-top: .2rem; }
+    .stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: .6rem; margin-top: 1rem; }
+    .stat { background: var(--bg); border: 1px solid var(--border); padding: .7rem .5rem; border-radius: 10px; text-align: center; }
+    .stat .val { font-size: 1.1rem; font-weight: 800; color: var(--accent2); }
+    .stat .lbl { font-size: .7rem; color: var(--muted); margin-top: .18rem; }
 
-    table { width: 100%; border-collapse: collapse; margin-top: .65rem; font-size: .85rem; }
-    th, td { border: 1px solid var(--border); padding: .45rem .55rem; text-align: center; }
+    #threeContainer {
+      width: 100%; height: 320px; border-radius: 10px; overflow: hidden;
+      border: 1px solid var(--border); background: radial-gradient(circle at 50% 40%, #0f172a, #030712);
+      position: relative;
+    }
+    .three-hint {
+      position: absolute; bottom: 8px; left: 10px; font-size: .7rem; color: rgba(248,250,252,.7);
+      background: rgba(15,23,42,.75); padding: 3px 8px; border-radius: 6px; pointer-events: none;
+    }
+
+    canvas.plot { width: 100%; height: 220px; background: var(--bg); border-radius: 10px; border: 1px solid var(--border); display: block; margin-top: .5rem; }
+
+    table { width: 100%; border-collapse: collapse; margin-top: .65rem; font-size: .84rem; }
+    th, td { border: 1px solid var(--border); padding: .48rem .55rem; text-align: center; }
     th { background: var(--bg); color: var(--accent); font-weight: 600; }
-    tr:nth-child(even) td { background: rgba(255,255,255,.02); }
+    tr:nth-child(even) td { background: rgba(255,255,255,.018); }
 
-    canvas { width: 100%; height: 230px; background: var(--bg); border-radius: 10px; border: 1px solid var(--border); display: block; margin-top: .5rem; }
+    .kmap-table td.one { background: rgba(16,185,129,.22); color: #34d399; font-weight: 700; }
+    .kmap-table td.zero { background: rgba(244,63,94,.08); color: #fda4af; }
 
-    .bars { display: flex; align-items: flex-end; gap: 5px; height: 200px; background: var(--bg); padding: .85rem; border-radius: 10px; border: 1px solid var(--border); margin-top: .75rem; }
-    .bar { flex: 1; background: var(--accent); border-radius: 4px 4px 0 0; transition: height .15s, background .15s; display: flex; align-items: flex-end; justify-content: center; color: #082f49; font-size: .7rem; font-weight: 700; padding-bottom: 2px; }
+    .bars { display: flex; align-items: flex-end; gap: 5px; height: 205px; background: var(--bg); padding: .85rem; border-radius: 10px; border: 1px solid var(--border); margin-top: .75rem; }
+    .bar { flex: 1; background: var(--accent); border-radius: 5px 5px 0 0; transition: height .14s, background .14s; display: flex; align-items: flex-end; justify-content: center; color: #082f49; font-size: .7rem; font-weight: 800; padding-bottom: 3px; }
     .bar.active { background: var(--danger); color: #fff; }
     .bar.sorted { background: var(--accent2); color: #022c22; }
 
-    .gate-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: .5rem; margin-top: .75rem; }
-    .toggle-btn { padding: .6rem; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-weight: 700; cursor: pointer; }
+    .gate-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(115px, 1fr)); gap: .55rem; margin-top: .75rem; }
+    .toggle-btn { padding: .65rem; border-radius: 9px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-weight: 700; cursor: pointer; justify-content: center; }
     .toggle-btn.on { background: var(--accent2); color: #022c22; border-color: var(--accent2); }
 
-    .kmap-table td.one { background: rgba(16,185,129,.22); color: #34d399; font-weight: 700; cursor: pointer; }
-    .kmap-table td.zero { background: rgba(244,63,94,.08); color: #fda4af; cursor: pointer; }
+    .task-box {
+      background: rgba(56,189,248,.07); border: 1px solid rgba(56,189,248,.28);
+      border-radius: 10px; padding: .9rem 1rem; margin-top: .9rem;
+    }
+    .task-box h5 { font-size: .86rem; color: var(--accent); margin-bottom: .35rem; }
+    .task-box p { font-size: .82rem; color: var(--text); line-height: 1.45; }
+    .task-feedback { font-size: .8rem; font-weight: 600; margin-top: .45rem; }
 
     .print-header { display: none; margin-bottom: 1rem; border-bottom: 2px solid #000; padding-bottom: .5rem; }
     @media print {
-      header, aside, .no-print { display: none !important; }
-      body, .card, .stat { background: #fff !important; color: #000 !important; border-color: #bbb !important; }
+      header, aside, .no-print, .three-hint { display: none !important; }
+      body, .card, .stat, .task-box { background: #fff !important; color: #000 !important; border-color: #bbb !important; box-shadow: none !important; }
       .layout { display: block; }
       .print-header { display: block !important; }
       .sim-panel.active { display: block !important; }
@@ -562,94 +170,116 @@ Tahlil qilinmoqda
 <body>
 
 <header>
-  <div class="logo">⚡ <span>EngiLab Hub</span> — Fanlar kesimida simulyatorlar</div>
+  <div class="logo">⚡ <span>EngiLab Hub</span> <span class="pro-tag">Pro 3D</span></div>
   <div class="student-bar">
     <input type="text" id="studentName" placeholder="F.I.Sh (hisobot uchun)">
     <input type="text" id="studentGroup" placeholder="Guruh (mas. F-KI-101)">
-    <button class="success" onclick="printReport()">📄 PDF / Chop etish</button>
+    <button class="success" onclick="printReport()">📄 PDF Hisobot</button>
   </div>
 </header>
 
 <div class="layout">
   <aside>
     <h3>Fanlar kesimida</h3>
-    <button class="nav-btn active" onclick="openTab('telecom', this)">📡 Telekommunikatsiya <span class="badge">FSPL</span></button>
+    <button class="nav-btn active" onclick="openTab('telecom', this)">📡 Telekommunikatsiya <span class="badge">3D</span></button>
     <button class="nav-btn" onclick="openTab('discrete', this)">🧮 Diskret tuzilmalar <span class="badge">K-Map</span></button>
     <button class="nav-btn" onclick="openTab('sql', this)">🗄️ Ma’lumotlar bazasi <span class="badge">SQL</span></button>
     <button class="nav-btn" onclick="openTab('electronics', this)">🔌 Elektronika & Mantiq <span class="badge">Ohm</span></button>
     <button class="nav-btn" onclick="openTab('algo', this)">📊 Algoritmlar & To‘lqin <span class="badge">Sort</span></button>
 
     <div class="sidebar-box">
-      <b style="color:var(--text);">Darslar uchun platforma</b><br>
-      Har bir bo‘limda parametrlarni o‘zgartirib, natijani real vaqtda ko‘rish va tayyor laboratoriya hisobotini PDF qilib yuklash mumkin.
+      <b style="color:var(--text);">TMI Farg‘ona filiali</b><br>
+      Kompyuter injiniringi fanlari bo‘yicha amaliy topshiriqli interaktiv laboratoriya platformasi.
+      <div class="score-pill">🏆 Bajarilgan: <span id="doneCount">0</span> / 3 topshiriq</div>
     </div>
   </aside>
 
   <main>
     <div class="print-header" id="printHeader">
-      <h2>EngiLab Hub — Laboratoriya ishi hisoboti</h2>
+      <h2>EngiLab Hub Pro — Laboratoriya ishi hisoboti</h2>
       <p id="printMeta"></p>
     </div>
 
-    <!-- 1. TELEKOMMUNIKATSIYA -->
+    <!-- 1. TELEKOMMUNIKATSIYA (3D THREE.JS) -->
     <section id="telecom" class="sim-panel active">
-      <h2 class="panel-title">TelecomVerse — Signal tarqalish simulyatori</h2>
-      <p class="panel-sub">Erkin fazo yo‘qotishi (FSPL), shahar to‘siqlari (8 dB/bino) va antenna qutblanishi (E/H/S) bo‘yicha to‘liq hisob.</p>
-      <div class="grid-2">
-        <div class="card">
-          <h4>Baza stansiyasi va muhit parametrlari</h4>
-          <label>Masofa (m): <b id="tcDistVal">250</b> m</label>
-          <input type="range" id="tcDist" min="10" max="2000" value="250" oninput="calcTelecom()">
+      <div class="panel-head">
+        <div>
+          <h2 class="panel-title">TelecomVerse 3D — Signal tarqalish simulyatori</h2>
+          <p class="panel-sub">Real-vaqtda 3D baza stansiyasi, shahar binolari (8 dB/bino yo‘qotish), FSPL va qutblanish (E/H/S) tahlili.</p>
+        </div>
+      </div>
 
-          <label>Chastota (MHz): <b id="tcFreqVal">2400</b> MHz</label>
+      <div class="grid-telecom">
+        <div class="card">
+          <h4>Baza stansiyasi parametrlari</h4>
+          <label><span>Masofa (d):</span> <b id="tcDistVal">250 m</b></label>
+          <input type="range" id="tcDist" min="20" max="2000" value="250" oninput="calcTelecom()">
+
+          <label><span>Chastota (f):</span> <b id="tcFreqVal">2400 MHz</b></label>
           <input type="range" id="tcFreq" min="700" max="5800" step="100" value="2400" oninput="calcTelecom()">
 
-          <label>Uzatgich quvvati Tx (dBm): <b id="tcTxVal">20</b> dBm</label>
+          <label><span>Uzatgich quvvati (Tx):</span> <b id="tcTxVal">20 dBm</b></label>
           <input type="range" id="tcTx" min="5" max="46" value="20" oninput="calcTelecom()">
 
-          <label>Yo‘ldagi binolar soni (×8 dB): <b id="tcObsVal">2</b> ta</label>
-          <input type="range" id="tcObs" min="0" max="10" value="2" oninput="calcTelecom()">
+          <label><span>Yo‘ldagi binolar soni (×8 dB):</span> <b id="tcObsVal">2 ta</b></label>
+          <input type="range" id="tcObs" min="0" max="8" value="2" oninput="calcTelecom()">
 
-          <label>Qutblanish mosligi (E/H/S):</label>
+          <label><span>Qutblanish mosligi (E/H/S):</span></label>
           <select id="tcPol" onchange="calcTelecom()">
-            <option value="0">Mos (E–E / H–H) — 0 dB yo‘qotish</option>
-            <option value="3">Sirkulyar / aralash (S) — 3 dB yo‘qotish</option>
-            <option value="20">Kesishgan (E–H) — 20 dB yo‘qotish</option>
+            <option value="0">Mos (E–E / H–H) — 0 dB</option>
+            <option value="3">Sirkulyar / aralash (S) — 3 dB</option>
+            <option value="20">Kesishgan (E–H) — 20 dB</option>
           </select>
 
           <div class="stat-row">
             <div class="stat"><div class="val" id="tcFspl">0 dB</div><div class="lbl">FSPL yo‘qotish</div></div>
-            <div class="stat"><div class="val" id="tcRx">0 dBm</div><div class="lbl">Qabul signali (Rx)</div></div>
+            <div class="stat"><div class="val" id="tcRx">0 dBm</div><div class="lbl">Qabul signali</div></div>
             <div class="stat"><div class="val" id="tcQual">-</div><div class="lbl">Aloqa sifati</div></div>
-            <div class="stat"><div class="val" id="tcRad">0 m</div><div class="lbl">Maks. qamrov (-95 dBm)</div></div>
+          </div>
+
+          <div class="task-box">
+            <h5>🧪 Amaliy topshiriq #1</h5>
+            <p>Shahar rejimida <b>4 ta bino</b> to‘sig‘i bilan <b>2400 MHz</b> da aloqa sifati <b>“Yaxshi”</b> (Rx ≥ -85 dBm) bo‘lishi uchun uzatgich quvvatini (Tx) sozlang va tekshiring.</p>
+            <button class="warn no-print" style="margin-top:.55rem;" onclick="checkTelecomTask()">Natijani tekshirish</button>
+            <div id="tcTaskMsg" class="task-feedback"></div>
           </div>
         </div>
 
-        <div class="card">
-          <h4>Masofaga qarab signal pasayishi grafigi (dBm)</h4>
-          <canvas id="tcCanvas" width="520" height="230"></canvas>
-          <p style="font-size:.8rem;color:var(--muted);margin-top:.7rem;">
-            Eslatma: <code>FSPL = 20·log₁₀(d_km) + 20·log₁₀(f_MHz) + 32.44</code>. Masofa 2× oshganda signal ~6 dB ga pasayadi.
-          </p>
+        <div style="display:flex;flex-direction:column;gap:1rem;">
+          <div class="card" style="padding:.85rem;">
+            <h4 style="margin-bottom:.5rem;">3D Radio tarqalish sahnasi (Three.js)</h4>
+            <div id="threeContainer">
+              <div class="three-hint">🖱️ Aylantirish: sichqonchani suring</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h4>Masofaga qarab signal pasayishi grafigi (dBm / metr)</h4>
+            <canvas id="tcCanvas" class="plot" width="700" height="220"></canvas>
+          </div>
         </div>
       </div>
     </section>
 
     <!-- 2. DISKRET TUZILMALAR -->
     <section id="discrete" class="sim-panel">
-      <h2 class="panel-title">Boolean & Karno xaritasi (K-Map) Lab</h2>
-      <p class="panel-sub">3 o‘zgaruvchili (A, B, C) mantiqiy ifodalar uchun rostlik jadvali, mintermlar va Karno xaritasi.</p>
+      <div class="panel-head">
+        <div>
+          <h2 class="panel-title">Boolean & Karno xaritasi (K-Map) Lab</h2>
+          <p class="panel-sub">3 o‘zgaruvchili (A, B, C) mantiqiy ifodalar uchun rostlik jadvali, mintermlar va Gray kodi bo‘yicha K-Map.</p>
+        </div>
+      </div>
       <div class="grid-2">
         <div class="card">
           <h4>Mantiqiy ifoda</h4>
-          <label>Tayyor ifodalar:</label>
+          <label><span>Standart ifoda:</span></label>
           <select id="boolPreset" onchange="document.getElementById('boolExpr').value=this.value; calcBool()">
             <option value="(A && B) || !C">(A AND B) OR NOT C</option>
             <option value="(A ^ B) && C">(A XOR B) AND C</option>
             <option value="!(A || B) || C">NOR(A, B) OR C</option>
             <option value="(A && C) || (B && !C)">(A AND C) OR (B AND NOT C)</option>
           </select>
-          <label>Qo‘lda kiritish (<code>&&</code>, <code>||</code>, <code>!</code>, <code>^</code>):</label>
+          <label><span>Qo‘lda kiritish (<code>&&</code>, <code>||</code>, <code>!</code>, <code>^</code>):</span></label>
           <input type="text" id="boolExpr" value="(A && B) || !C" oninput="calcBool()">
 
           <h4 style="margin-top:1.25rem;">Karno xaritasi (A \ BC — Gray kodi)</h4>
@@ -660,6 +290,13 @@ Tahlil qilinmoqda
           <p style="font-size:.82rem;color:var(--muted);margin-top:.7rem;">
             Mintermlar: <b id="minterms" style="color:var(--accent2)"></b>
           </p>
+
+          <div class="task-box">
+            <h5>🧪 Amaliy topshiriq #2</h5>
+            <p>Shunday mantiqiy ifoda tuzingki, uning mintermlari soni aniq <b>2 ta</b> bo‘lsin (masalan, <code>(A ^ B) && C</code>).</p>
+            <button class="warn no-print" style="margin-top:.55rem;" onclick="checkBoolTask()">Natijani tekshirish</button>
+            <div id="boolTaskMsg" class="task-feedback"></div>
+          </div>
         </div>
 
         <div class="card">
@@ -674,12 +311,16 @@ Tahlil qilinmoqda
 
     <!-- 3. SQL SANDBOX -->
     <section id="sql" class="sim-panel">
-      <h2 class="panel-title">SQL Academy Sandbox</h2>
-      <p class="panel-sub"><code>talabalar</code> jadvali ustida <code>SELECT</code>, <code>WHERE</code>, <code>ORDER BY</code> va <code>GROUP BY</code> so‘rovlarini bajaring.</p>
+      <div class="panel-head">
+        <div>
+          <h2 class="panel-title">SQL Academy Sandbox</h2>
+          <p class="panel-sub"><code>talabalar</code> jadvali ustida <code>SELECT</code>, <code>WHERE</code>, <code>ORDER BY</code> va <code>GROUP BY</code> so‘rovlarini bajaring.</p>
+        </div>
+      </div>
       <div class="grid-2">
         <div class="card">
           <h4>SQL Editor</h4>
-          <label>Tezkor so‘rovlar:</label>
+          <label><span>Tezkor so‘rovlar:</span></label>
           <div style="display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:.65rem;">
             <button class="secondary" onclick="setSql('SELECT * FROM talabalar')">Hammasi</button>
             <button class="secondary" onclick="setSql('SELECT * FROM talabalar WHERE ball >= 85')">ball >= 85</button>
@@ -690,6 +331,13 @@ Tahlil qilinmoqda
           <textarea id="sqlInput" rows="3">SELECT * FROM talabalar</textarea>
           <button style="margin-top:.75rem;" onclick="runSql()">▶ So‘rovni bajarish</button>
           <p id="sqlMsg" style="font-size:.82rem;color:var(--accent2);margin-top:.5rem;"></p>
+
+          <div class="task-box">
+            <h5>🧪 Amaliy topshiriq #3</h5>
+            <p>Har bir guruhdagi talabalar soni va o‘rtacha ballini <code>GROUP BY guruh</code> orqali chiqaring.</p>
+            <button class="warn no-print" style="margin-top:.55rem;" onclick="checkSqlTask()">Natijani tekshirish</button>
+            <div id="sqlTaskMsg" class="task-feedback"></div>
+          </div>
         </div>
 
         <div class="card">
@@ -701,15 +349,19 @@ Tahlil qilinmoqda
 
     <!-- 4. ELEKTRONIKA & MANTIQ -->
     <section id="electronics" class="sim-panel">
-      <h2 class="panel-title">Elektronika & Mantiqiy elementlar Lab</h2>
-      <p class="panel-sub">Ohm qonuni, zanjir quvvati hamda asosiy mantiqiy elementlar (AND, OR, XOR, NAND, NOR) simulyatori.</p>
+      <div class="panel-head">
+        <div>
+          <h2 class="panel-title">Elektronika & Mantiqiy elementlar Lab</h2>
+          <p class="panel-sub">Ohm qonuni, zanjir quvvati hamda asosiy mantiqiy elementlar (AND, OR, XOR, NAND, NOR, NOT) simulyatori.</p>
+        </div>
+      </div>
       <div class="grid-2">
         <div class="card">
           <h4>Ohm qonuni va yuklama</h4>
-          <label>Kuchlanish U (Volt): <b id="elVVal">12</b> V</label>
+          <label><span>Kuchlanish U (Volt):</span> <b id="elVVal">12 V</b></label>
           <input type="range" id="elV" min="1" max="220" value="12" oninput="calcOhm()">
 
-          <label>Qarshilik R₁ (Om): <b id="elRVal">4</b> Ω</label>
+          <label><span>Qarshilik R₁ (Om):</span> <b id="elRVal">4 Ω</b></label>
           <input type="range" id="elR" min="1" max="100" value="4" oninput="calcOhm()">
 
           <div class="stat-row">
@@ -717,7 +369,7 @@ Tahlil qilinmoqda
             <div class="stat"><div class="val" id="elP">0 W</div><div class="lbl">Quvvat (P = U·I)</div></div>
           </div>
 
-          <div style="display:flex;align-items:center;gap:1rem;margin-top:1.1rem;background:var(--bg);padding:.8rem;border-radius:10px;border:1px solid var(--border);">
+          <div style="display:flex;align-items:center;gap:1rem;margin-top:1.1rem;background:var(--bg);padding:.85rem;border-radius:10px;border:1px solid var(--border);">
             <div id="bulb" style="width:58px;height:58px;border-radius:50%;background:#334155;display:flex;align-items:center;justify-content:center;font-size:1.6rem;transition:.25s;flex-shrink:0;">💡</div>
             <div>
               <div style="font-weight:600;font-size:.9rem;">Yuklama holati</div>
@@ -739,8 +391,12 @@ Tahlil qilinmoqda
 
     <!-- 5. ALGORITMLAR & TO'LQIN -->
     <section id="algo" class="sim-panel">
-      <h2 class="panel-title">Algoritmlar & Signal to‘lqini vizualizatori</h2>
-      <p class="panel-sub">Saralash algoritmlarini (Bubble Sort, Selection Sort) qadam-baqadam ko‘ring va sinusoida to‘lqinini sozlang.</p>
+      <div class="panel-head">
+        <div>
+          <h2 class="panel-title">Algoritmlar & Signal to‘lqini vizualizatori</h2>
+          <p class="panel-sub">Saralash algoritmlarini (Bubble Sort, Selection Sort) qadam-baqadam ko‘ring va sinusoida to‘lqinini boshqaring.</p>
+        </div>
+      </div>
       <div class="grid-2">
         <div class="card">
           <h4>Saralash vizualizatori</h4>
@@ -756,12 +412,12 @@ Tahlil qilinmoqda
         </div>
 
         <div class="card">
-          <h4>Sinusoida to‘lqin (y = A · sin(2πft + φ))</h4>
-          <label>Amplituda A: <b id="wvAVal">1.0</b></label>
+          <h4>Sinusoida to‘lqin (y = A · sin(2πft))</h4>
+          <label><span>Amplituda A:</span> <b id="wvAVal">1.0</b></label>
           <input type="range" id="wvA" min="0.2" max="2" step="0.1" value="1" oninput="drawWave()">
-          <label>Chastota f: <b id="wvFVal">3</b> Hz</label>
+          <label><span>Chastota f:</span> <b id="wvFVal">3 Hz</b></label>
           <input type="range" id="wvF" min="1" max="10" step="1" value="3" oninput="drawWave()">
-          <canvas id="waveCanvas" width="500" height="175"></canvas>
+          <canvas id="waveCanvas" class="plot" width="520" height="190"></canvas>
         </div>
       </div>
     </section>
@@ -769,12 +425,17 @@ Tahlil qilinmoqda
 </div>
 
 <script>
+  const completedTasks = new Set();
+  function updateDoneCount() {
+    document.getElementById('doneCount').textContent = completedTasks.size;
+  }
+
   function openTab(id, btn) {
     document.querySelectorAll('.sim-panel').forEach(p => p.classList.remove('active'));
     document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
     document.getElementById(id).classList.add('active');
     btn.classList.add('active');
-    if (id === 'telecom') calcTelecom();
+    if (id === 'telecom') { calcTelecom(); resizeThree(); }
     if (id === 'algo') drawWave();
   }
 
@@ -783,11 +444,131 @@ Tahlil qilinmoqda
     const grp = document.getElementById('studentGroup').value || 'Kiritilmagan';
     const activeTitle = document.querySelector('.sim-panel.active .panel-title').textContent;
     document.getElementById('printMeta').textContent =
-      `Talaba: ${name} | Guruh: ${grp} | Modul: ${activeTitle} | Sana: ${new Date().toLocaleDateString('uz-UZ')}`;
+      `Talaba: ${name} | Guruh: ${grp} | Modul: ${activeTitle} | Bajarilgan topshiriqlar: ${completedTasks.size}/3 | Sana: ${new Date().toLocaleDateString('uz-UZ')}`;
     window.print();
   }
 
-  /* 1. TELECOM */
+  /* 3D THREE.JS SCENE */
+  let scene, camera, renderer, buildingGroup, signalRing, userNode, rayLine;
+  function initThree() {
+    const cont = document.getElementById('threeContainer');
+    if (!cont || typeof THREE === 'undefined') return;
+    scene = new THREE.Scene();
+    camera = new THREE.PerspectiveCamera(45, cont.clientWidth / cont.clientHeight, 0.1, 100);
+    camera.position.set(0, 7, 13);
+    camera.lookAt(0, 0.8, 0);
+
+    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setSize(cont.clientWidth, cont.clientHeight);
+    cont.appendChild(renderer.domElement);
+
+    const grid = new THREE.GridHelper(24, 24, 0x38bdf8, 0x1e293b);
+    scene.add(grid);
+
+    const amb = new THREE.AmbientLight(0xffffff, 0.7);
+    const dir = new THREE.DirectionalLight(0x38bdf8, 0.9);
+    dir.position.set(5, 10, 7);
+    scene.add(amb, dir);
+
+    // Base station tower (BS-01)
+    const tower = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.12, 0.35, 3.6, 8),
+      new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.4 })
+    );
+    tower.position.set(-7, 1.8, 0);
+    scene.add(tower);
+
+    const antenna = new THREE.Mesh(
+      new THREE.SphereGeometry(0.28, 16, 16),
+      new THREE.MeshBasicMaterial({ color: 0x7dd3fc })
+    );
+    antenna.position.set(-7, 3.6, 0);
+    scene.add(antenna);
+
+    // Expanding signal ring
+    const ringGeo = new THREE.RingGeometry(0.6, 0.78, 36);
+    const ringMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.65 });
+    signalRing = new THREE.Mesh(ringGeo, ringMat);
+    signalRing.rotation.x = -Math.PI / 2;
+    signalRing.position.set(-7, 0.08, 0);
+    scene.add(signalRing);
+
+    // User receiver node
+    userNode = new THREE.Mesh(
+      new THREE.BoxGeometry(0.6, 1.0, 0.6),
+      new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x059669, emissiveIntensity: 0.35 })
+    );
+    userNode.position.set(2, 0.5, 0);
+    scene.add(userNode);
+
+    // Signal ray
+    const lineGeo = new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(-7, 3.6, 0),
+      new THREE.Vector3(2, 1.0, 0)
+    ]);
+    rayLine = new THREE.Line(lineGeo, new THREE.LineBasicMaterial({ color: 0x10b981 }));
+    scene.add(rayLine);
+
+    buildingGroup = new THREE.Group();
+    scene.add(buildingGroup);
+
+    // Mouse drag rotation
+    let dragging = false, prevX = 0, angle = 0;
+    cont.addEventListener('pointerdown', e => { dragging = true; prevX = e.clientX; });
+    window.addEventListener('pointerup', () => dragging = false);
+    window.addEventListener('pointermove', e => {
+      if (!dragging) return;
+      angle += (e.clientX - prevX) * 0.008;
+      prevX = e.clientX;
+      camera.position.x = Math.sin(angle) * 14;
+      camera.position.z = Math.cos(angle) * 14;
+      camera.lookAt(0, 1, 0);
+    });
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const s = 1 + ((Date.now() % 2000) / 2000) * 12;
+      signalRing.scale.set(s, s, 1);
+      signalRing.material.opacity = Math.max(0, 0.7 - (s - 1) / 14);
+      renderer.render(scene, camera);
+    }
+    animate();
+  }
+
+  function resizeThree() {
+    if (!renderer || !camera) return;
+    const cont = document.getElementById('threeContainer');
+    if (cont.clientWidth > 0) {
+      camera.aspect = cont.clientWidth / cont.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(cont.clientWidth, cont.clientHeight);
+    }
+  }
+
+  function updateThreeScene(d, obs, rx) {
+    if (!buildingGroup || !userNode) return;
+    const ux = -5 + (d / 2000) * 12;
+    userNode.position.x = ux;
+    const col = rx > -70 ? 0x10b981 : rx > -85 ? 0x38bdf8 : rx > -95 ? 0xf59e0b : 0xf43f5e;
+    userNode.material.color.setHex(col);
+    rayLine.material.color.setHex(col);
+    const pos = new Float32Array([-7, 3.6, 0, ux, 1.0, 0]);
+    rayLine.geometry.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+
+    while (buildingGroup.children.length) buildingGroup.remove(buildingGroup.children[0]);
+    for (let i = 0; i < obs; i++) {
+      const h = 1.6 + (i % 3) * 0.9;
+      const b = new THREE.Mesh(
+        new THREE.BoxGeometry(0.95, h, 2.2),
+        new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.7 })
+      );
+      const t = (i + 1) / (obs + 1);
+      b.position.set(-7 + t * (ux + 7), h / 2, (i % 2 === 0 ? 0.15 : -0.15));
+      buildingGroup.add(b);
+    }
+  }
+
+  /* 1. TELECOM CALC & LABELED GRAPH */
   function calcTelecom() {
     const d = +document.getElementById('tcDist').value;
     const f = +document.getElementById('tcFreq').value;
@@ -795,63 +576,89 @@ Tahlil qilinmoqda
     const obs = +document.getElementById('tcObs').value;
     const pol = +document.getElementById('tcPol').value;
 
-    document.getElementById('tcDistVal').textContent = d;
-    document.getElementById('tcFreqVal').textContent = f;
-    document.getElementById('tcTxVal').textContent = tx;
-    document.getElementById('tcObsVal').textContent = obs;
+    document.getElementById('tcDistVal').textContent = d + ' m';
+    document.getElementById('tcFreqVal').textContent = f + ' MHz';
+    document.getElementById('tcTxVal').textContent = tx + ' dBm';
+    document.getElementById('tcObsVal').textContent = obs + ' ta';
 
     const fspl = 20 * Math.log10(d / 1000) + 20 * Math.log10(f) + 32.44;
     const rx = tx - fspl - obs * 8 - pol;
-    const maxFspl = tx - (-95) - obs * 8 - pol;
-    const maxDkm = Math.pow(10, (maxFspl - 20 * Math.log10(f) - 32.44) / 20);
 
     document.getElementById('tcFspl').textContent = fspl.toFixed(1) + ' dB';
     document.getElementById('tcRx').textContent = rx.toFixed(1) + ' dBm';
-    document.getElementById('tcQual').textContent =
-      rx > -70 ? 'A’lo' : rx > -85 ? 'Yaxshi' : rx > -95 ? 'Kuchsiz' : 'Yo‘q';
-    document.getElementById('tcRad').textContent = Math.max(0, Math.min(50000, Math.round(maxDkm * 1000))) + ' m';
+    const qEl = document.getElementById('tcQual');
+    qEl.textContent = rx > -70 ? 'A’lo' : rx > -85 ? 'Yaxshi' : rx > -95 ? 'Kuchsiz' : 'Yo‘q';
+    qEl.style.color = rx > -70 ? '#10b981' : rx > -85 ? '#38bdf8' : rx > -95 ? '#f59e0b' : '#f43f5e';
+
+    updateThreeScene(d, obs, rx);
 
     const c = document.getElementById('tcCanvas');
     const ctx = c.getContext('2d');
-    ctx.clearRect(0, 0, c.width, c.height);
-    ctx.strokeStyle = '#334155';
-    ctx.beginPath(); ctx.moveTo(42, 12); ctx.lineTo(42, 200); ctx.lineTo(500, 200); ctx.stroke();
+    const W = c.width, H = c.height;
+    ctx.clearRect(0, 0, W, H);
 
-    // Threshold line (-95 dBm)
-    const ty = Math.min(200, Math.max(15, 200 - ((-95 + 120) / 130) * 185));
-    ctx.setLineDash([4, 4]);
-    ctx.strokeStyle = '#f43f5e';
-    ctx.beginPath(); ctx.moveTo(42, ty); ctx.lineTo(500, ty); ctx.stroke();
-    ctx.setLineDash([]);
+    // Y grid & labels (-130 to -10 dBm)
+    ctx.font = '11px system-ui, sans-serif';
+    [-20, -50, -80, -95, -110].forEach(val => {
+      const y = H - 28 - ((val + 125) / 115) * (H - 45);
+      ctx.strokeStyle = val === -95 ? 'rgba(244,63,94,.65)' : 'rgba(148,163,184,.14)';
+      ctx.setLineDash(val === -95 ? [5, 5] : []);
+      ctx.beginPath(); ctx.moveTo(52, y); ctx.lineTo(W - 18, y); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = val === -95 ? '#fb7185' : '#94a3b8';
+      ctx.fillText(val + ' dBm', 4, y + 4);
+    });
 
+    // Signal curve
     ctx.strokeStyle = '#38bdf8';
-    ctx.lineWidth = 2.5;
+    ctx.lineWidth = 2.8;
     ctx.beginPath();
-    for (let x = 0; x <= 455; x += 5) {
-      const dist = 10 + (x / 455) * 1990;
+    for (let x = 0; x <= W - 70; x += 4) {
+      const dist = 20 + (x / (W - 70)) * 1980;
       const loss = 20 * Math.log10(dist / 1000) + 20 * Math.log10(f) + 32.44 + obs * 8 + pol;
       const sig = tx - loss;
-      const y = Math.min(200, Math.max(15, 200 - ((sig + 120) / 130) * 185));
-      if (x === 0) ctx.moveTo(42 + x, y); else ctx.lineTo(42 + x, y);
+      const y = Math.min(H - 28, Math.max(15, H - 28 - ((sig + 125) / 115) * (H - 45)));
+      if (x === 0) ctx.moveTo(52 + x, y); else ctx.lineTo(52 + x, y);
     }
     ctx.stroke();
 
+    // Current point marker
+    const curX = 52 + ((d - 20) / 1980) * (W - 70);
+    const curY = Math.min(H - 28, Math.max(15, H - 28 - ((rx + 125) / 115) * (H - 45)));
+    ctx.fillStyle = '#10b981';
+    ctx.beginPath(); ctx.arc(curX, curY, 5.5, 0, Math.PI * 2); ctx.fill();
+
+    // X labels
     ctx.fillStyle = '#94a3b8';
-    ctx.font = '11px sans-serif';
-    ctx.fillText('10 m', 36, 218);
-    ctx.fillText('2000 m', 462, 218);
-    ctx.fillStyle = '#f43f5e';
-    ctx.fillText('-95 dBm chegara', 48, ty - 5);
+    [20, 500, 1000, 1500, 2000].forEach(m => {
+      const x = 52 + ((m - 20) / 1980) * (W - 70);
+      ctx.fillText(m + ' m', x - 14, H - 8);
+    });
+  }
+
+  function checkTelecomTask() {
+    const f = +document.getElementById('tcFreq').value;
+    const obs = +document.getElementById('tcObs').value;
+    const rxText = parseFloat(document.getElementById('tcRx').textContent);
+    const msg = document.getElementById('tcTaskMsg');
+    if (f === 2400 && obs === 4 && rxText >= -85) {
+      msg.style.color = '#34d399';
+      msg.textContent = '✅ A’lo! Topshiriq to‘g‘ri bajarildi.';
+      completedTasks.add('tc'); updateDoneCount();
+    } else {
+      msg.style.color = '#fb7185';
+      msg.textContent = '❌ Shart: f = 2400 MHz, binolar = 4 ta va Rx ≥ -85 dBm bo‘lishi kerak.';
+    }
   }
 
   /* 2. BOOLEAN & K-MAP */
+  let lastMinCount = 0;
   function calcBool() {
     const expr = document.getElementById('boolExpr').value;
     const tbody = document.querySelector('#boolTable tbody');
     const kbody = document.querySelector('#kmapTable tbody');
     tbody.innerHTML = ''; kbody.innerHTML = '';
-    const mins = [];
-    const vals = [];
+    const mins = [], vals = [];
     try {
       const fn = new Function('A', 'B', 'C', `return (${expr}) ? 1 : 0;`);
       for (let i = 0; i < 8; i++) {
@@ -859,20 +666,33 @@ Tahlil qilinmoqda
         const F = fn(A, B, C);
         vals[i] = F;
         if (F === 1) mins.push(i);
-        tbody.innerHTML += `<tr><td>m${i}</td><td>${A}</td><td>${B}</td><td>${C}</td><td style="color:${F ? '#10b981' : '#f43f5e'};font-weight:700">${F}</td></tr>`;
+        tbody.innerHTML += `<tr><td>m${i}</td><td>${A}</td><td>${B}</td><td>${C}</td><td style="color:${F ? '#34d399' : '#fb7185'};font-weight:700">${F}</td></tr>`;
       }
+      lastMinCount = mins.length;
       document.getElementById('minterms').textContent = 'Σm(' + mins.join(', ') + ')';
-      const order = [0, 1, 3, 2]; // Gray code for BC: 00, 01, 11, 10
+      const order = [0, 1, 3, 2];
       [0, 1].forEach(A => {
         const cells = order.map(bc => {
-          const idx = (A << 2) | bc;
-          const v = vals[idx];
+          const idx = (A << 2) | bc, v = vals[idx];
           return `<td class="${v ? 'one' : 'zero'}" title="m${idx}">${v}</td>`;
         }).join('');
         kbody.innerHTML += `<tr><th>${A}</th>${cells}</tr>`;
       });
     } catch {
       document.getElementById('minterms').textContent = 'Ifoda xato!';
+      lastMinCount = 0;
+    }
+  }
+
+  function checkBoolTask() {
+    const msg = document.getElementById('boolTaskMsg');
+    if (lastMinCount === 2) {
+      msg.style.color = '#34d399';
+      msg.textContent = '✅ To‘g‘ri! Mintermlar soni aniq 2 ta.';
+      completedTasks.add('bool'); updateDoneCount();
+    } else {
+      msg.style.color = '#fb7185';
+      msg.textContent = `❌ Hozir mintermlar soni ${lastMinCount} ta. 2 ta bo‘ladigan ifoda kiriting.`;
     }
   }
 
@@ -885,24 +705,21 @@ Tahlil qilinmoqda
     { id: 5, ism: 'Sarvinoz', guruh: 'F-KI-101', ball: 88 },
     { id: 6, ism: 'Xurshidjon', guruh: 'F-KI-103', ball: 91 }
   ];
+  let lastSqlGrouped = false;
   function setSql(q) { document.getElementById('sqlInput').value = q; runSql(); }
   function runSql() {
     const q = document.getElementById('sqlInput').value.trim();
     const t = document.getElementById('sqlTable');
     if (/GROUP\s+BY\s+guruh/i.test(q)) {
+      lastSqlGrouped = true;
       const grp = {};
-      db.forEach(r => {
-        if (!grp[r.guruh]) grp[r.guruh] = [];
-        grp[r.guruh].push(r.ball);
-      });
-      const rows = Object.entries(grp).map(([g, arr]) =>
-        `<tr><td>${g}</td><td>${arr.length}</td><td>${(arr.reduce((a,b)=>a+b,0)/arr.length).toFixed(1)}</td></tr>`
-      ).join('');
-      t.innerHTML = '<tr><th>Guruh</th><th>COUNT(*)</th><th>AVG(ball)</th></tr>' + rows;
+      db.forEach(r => { if (!grp[r.guruh]) grp[r.guruh] = []; grp[r.guruh].push(r.ball); });
+      t.innerHTML = '<tr><th>Guruh</th><th>COUNT(*)</th><th>AVG(ball)</th></tr>' +
+        Object.entries(grp).map(([g, arr]) => `<tr><td>${g}</td><td>${arr.length}</td><td>${(arr.reduce((a,b)=>a+b,0)/arr.length).toFixed(1)}</td></tr>`).join('');
       document.getElementById('sqlMsg').textContent = `Guruhlangan natija: ${Object.keys(grp).length} ta guruh`;
       return;
     }
-
+    lastSqlGrouped = false;
     let res = [...db];
     const mBall = q.match(/WHERE\s+ball\s*>=\s*(\d+)/i);
     const mGrp = q.match(/WHERE\s+guruh\s*=\s*['"]?([\w-]+)['"]?/i);
@@ -910,18 +727,29 @@ Tahlil qilinmoqda
     if (mGrp) res = res.filter(r => r.guruh.toLowerCase() === mGrp[1].toLowerCase());
     if (/ORDER\s+BY\s+ball\s+DESC/i.test(q)) res.sort((a, b) => b.ball - a.ball);
     if (/ORDER\s+BY\s+ball\s+ASC/i.test(q)) res.sort((a, b) => a.ball - b.ball);
-
     t.innerHTML = '<tr><th>ID</th><th>Ism</th><th>Guruh</th><th>Ball</th></tr>' +
       res.map(r => `<tr><td>${r.id}</td><td>${r.ism}</td><td>${r.guruh}</td><td>${r.ball}</td></tr>`).join('');
     document.getElementById('sqlMsg').textContent = `Topildi: ${res.length} ta yozuv`;
+  }
+
+  function checkSqlTask() {
+    const msg = document.getElementById('sqlTaskMsg');
+    if (lastSqlGrouped) {
+      msg.style.color = '#34d399';
+      msg.textContent = '✅ To‘g‘ri! GROUP BY so‘rovi muvaffaqiyatli bajarildi.';
+      completedTasks.add('sql'); updateDoneCount();
+    } else {
+      msg.style.color = '#fb7185';
+      msg.textContent = '❌ Avval GROUP BY guruh so‘rovini bajaring.';
+    }
   }
 
   /* 4. OHM & GATES */
   function calcOhm() {
     const U = +document.getElementById('elV').value;
     const R = +document.getElementById('elR').value;
-    document.getElementById('elVVal').textContent = U;
-    document.getElementById('elRVal').textContent = R;
+    document.getElementById('elVVal').textContent = U + ' V';
+    document.getElementById('elRVal').textContent = R + ' Ω';
     const I = U / R, P = U * I;
     document.getElementById('elI').textContent = I.toFixed(2) + ' A';
     document.getElementById('elP').textContent = P.toFixed(1) + ' W';
@@ -935,94 +763,62 @@ Tahlil qilinmoqda
 
   let gA = 1, gB = 0;
   function toggleGate(which) {
-    if (which === 'A') gA = gA ? 0 : 1;
-    else gB = gB ? 0 : 1;
-    const bA = document.getElementById('btnInA');
-    const bB = document.getElementById('btnInB');
+    if (which === 'A') gA = gA ? 0 : 1; else gB = gB ? 0 : 1;
+    const bA = document.getElementById('btnInA'), bB = document.getElementById('btnInB');
     bA.textContent = `Kirish A = ${gA}`; bA.classList.toggle('on', gA === 1);
     bB.textContent = `Kirish B = ${gB}`; bB.classList.toggle('on', gB === 1);
     renderGates();
   }
   function renderGates() {
     const gates = [
-      ['AND (A·B)', gA & gB],
-      ['OR (A+B)', gA | gB],
-      ['XOR (A⊕B)', gA ^ gB],
-      ['NAND', !(gA & gB) ? 1 : 0],
-      ['NOR', !(gA | gB) ? 1 : 0],
-      ['NOT A', gA ? 0 : 1]
+      ['AND (A·B)', gA & gB], ['OR (A+B)', gA | gB], ['XOR (A⊕B)', gA ^ gB],
+      ['NAND', !(gA & gB) ? 1 : 0], ['NOR', !(gA | gB) ? 1 : 0], ['NOT A', gA ? 0 : 1]
     ];
     document.getElementById('gateOutputs').innerHTML = gates.map(([n, v]) => `
-      <div class="stat">
-        <div class="val" style="color:${v ? '#10b981' : '#f43f5e'}">${v}</div>
-        <div class="lbl">${n}</div>
-      </div>
+      <div class="stat"><div class="val" style="color:${v ? '#34d399' : '#fb7185'}">${v}</div><div class="lbl">${n}</div></div>
     `).join('');
   }
 
   /* 5. ALGO & WAVE */
   let arr = [], sorting = false;
-  function genBars() {
-    sorting = false;
-    arr = Array.from({ length: 12 }, () => Math.floor(Math.random() * 82) + 18);
-    renderBars();
-  }
+  function genBars() { sorting = false; arr = Array.from({ length: 12 }, () => Math.floor(Math.random() * 82) + 18); renderBars(); }
   function renderBars(active = [], sorted = []) {
     document.getElementById('bars').innerHTML = arr.map((v, i) => {
       let cls = 'bar';
-      if (active.includes(i)) cls += ' active';
-      else if (sorted.includes(i)) cls += ' sorted';
+      if (active.includes(i)) cls += ' active'; else if (sorted.includes(i)) cls += ' sorted';
       return `<div class="${cls}" style="height:${v}%">${v}</div>`;
     }).join('');
   }
   async function runSort() {
-    if (sorting) return;
-    sorting = true;
-    const type = document.getElementById('algoType').value;
-    const n = arr.length, done = [];
+    if (sorting) return; sorting = true;
+    const type = document.getElementById('algoType').value, n = arr.length, done = [];
     if (type === 'bubble') {
       for (let i = 0; i < n && sorting; i++) {
         for (let j = 0; j < n - i - 1 && sorting; j++) {
-          renderBars([j, j + 1], done);
-          await new Promise(r => setTimeout(r, 110));
-          if (arr[j] > arr[j + 1]) {
-            [arr[j], arr[j + 1]] = [arr[j + 1], arr[j]];
-            renderBars([j, j + 1], done);
-            await new Promise(r => setTimeout(r, 110));
-          }
+          renderBars([j, j + 1], done); await new Promise(r => setTimeout(r, 100));
+          if (arr[j] > arr[j + 1]) { [arr[j], arr[j + 1]] = [arr[j + 1], arr[j]]; renderBars([j, j + 1], done); await new Promise(r => setTimeout(r, 100)); }
         }
         done.push(n - i - 1);
       }
     } else {
       for (let i = 0; i < n && sorting; i++) {
         let min = i;
-        for (let j = i + 1; j < n && sorting; j++) {
-          renderBars([min, j], done);
-          await new Promise(r => setTimeout(r, 110));
-          if (arr[j] < arr[min]) min = j;
-        }
-        [arr[i], arr[min]] = [arr[min], arr[i]];
-        done.push(i);
+        for (let j = i + 1; j < n && sorting; j++) { renderBars([min, j], done); await new Promise(r => setTimeout(r, 100)); if (arr[j] < arr[min]) min = j; }
+        [arr[i], arr[min]] = [arr[min], arr[i]]; done.push(i);
       }
     }
-    renderBars([], Array.from({ length: n }, (_, k) => k));
-    sorting = false;
+    renderBars([], Array.from({ length: n }, (_, k) => k)); sorting = false;
   }
 
   function drawWave() {
-    const A = +document.getElementById('wvA').value;
-    const f = +document.getElementById('wvF').value;
+    const A = +document.getElementById('wvA').value, f = +document.getElementById('wvF').value;
     document.getElementById('wvAVal').textContent = A.toFixed(1);
-    document.getElementById('wvFVal').textContent = f;
-    const c = document.getElementById('waveCanvas');
-    const ctx = c.getContext('2d');
+    document.getElementById('wvFVal').textContent = f + ' Hz';
+    const c = document.getElementById('waveCanvas'), ctx = c.getContext('2d');
     ctx.clearRect(0, 0, c.width, c.height);
     const mid = c.height / 2;
-    ctx.strokeStyle = '#334155';
-    ctx.beginPath(); ctx.moveTo(0, mid); ctx.lineTo(c.width, mid); ctx.stroke();
-    ctx.strokeStyle = '#10b981';
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
+    ctx.strokeStyle = '#334155'; ctx.beginPath(); ctx.moveTo(0, mid); ctx.lineTo(c.width, mid); ctx.stroke();
+    ctx.strokeStyle = '#10b981'; ctx.lineWidth = 2.5; ctx.beginPath();
     for (let x = 0; x < c.width; x++) {
       const y = mid - Math.sin((x / c.width) * Math.PI * 2 * f) * (A * 38);
       if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
@@ -1030,7 +826,8 @@ Tahlil qilinmoqda
     ctx.stroke();
   }
 
-  // Ishga tushirish
+  window.addEventListener('resize', resizeThree);
+  initThree();
   calcTelecom();
   calcBool();
   runSql();
@@ -1041,4 +838,5 @@ Tahlil qilinmoqda
 </script>
 </body>
 </html>
-“EngiLab-Hub.html” ko‘rsatilmoqda.
+
+“EngiLab-Hub-Pro-v2.html” ko‘rsatilmoqda.
